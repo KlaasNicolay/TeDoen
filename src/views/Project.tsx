@@ -4,6 +4,7 @@ import { Dot } from '../components/Pickers';
 import { MenuItem, Popover } from '../components/Popover';
 import { InlineAdd } from '../components/QuickAdd';
 import { TaskTree } from '../components/TaskList';
+import { EmptyTile } from '../components/Tile';
 import { go } from '../lib/router';
 import {
   addSection, deleteProject, deleteSection, updateProject, updateSection, type Data,
@@ -158,10 +159,13 @@ export function ProjectView({ data, projectId }: { data: Data; projectId: string
   if (!isInbox && (!project || project.deleted)) {
     return (
       <div className="view">
-        <div className="empty">
-          <p className="empty-title">Dit project bestaat niet meer.</p>
-          <a className="link" href="#/projects">Naar alle projecten</a>
-        </div>
+        <EmptyTile
+          motif="fiets"
+          title="Dit project is gevlogen."
+          action={<a className="link" href="#/projects">Naar alle projecten</a>}
+        >
+          Het bestaat niet meer, of nog niet op dit apparaat.
+        </EmptyTile>
       </div>
     );
   }
@@ -276,10 +280,9 @@ export function ProjectView({ data, projectId }: { data: Data; projectId: string
       <section className="group">
         <TaskTree tasks={looseShown} data={data} showCompleted={showCompleted} nested sortable />
         {isInbox && !looseShown.length && (
-          <div className="empty">
-            <p className="empty-title">Je postvak is leeg.</p>
-            <p>Alles wat je snel noteert, komt hier terecht tot je het een plek geeft.</p>
-          </div>
+          <EmptyTile motif="tulp" title="Je postvak is leeg.">
+            Alles wat je snel noteert, komt hier terecht tot je het een plek geeft.
+          </EmptyTile>
         )}
         <InlineAdd data={data} defaults={{ projectId, sectionId: null }} />
       </section>

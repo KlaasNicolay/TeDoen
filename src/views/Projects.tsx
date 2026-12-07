@@ -1,4 +1,6 @@
 import { Icon } from '../components/Icons';
+import { CardCorners, EmptyTile, Tegeltje } from '../components/Tile';
+import { spreukVanDeDag } from '../lib/spreuken';
 import { formatDate, today } from '../lib/dates';
 import { href } from '../lib/router';
 import { type Data } from '../lib/store';
@@ -17,6 +19,7 @@ function Card({ project, data }: { project: Project; data: Data }) {
   const color = colorHex(project.color);
   return (
     <a className="project-card" href={href({ name: 'project', id: project.id })} style={{ '--c': color } as React.CSSProperties}>
+      <CardCorners />
       <div className="card-top">
         <h3>{project.name}</h3>
         {project.favorite && <Icon name="star" size={16} className="fav" />}
@@ -71,13 +74,17 @@ export function ProjectsView({ data }: { data: Data }) {
           ))}
         </div>
       ) : (
-        <div className="empty">
-          <p className="empty-title">Nog geen projecten.</p>
-          <p>Een verbouwing, een campagne, een vakantie: maak er een project van en zie hoe ver je bent.</p>
-          <button type="button" className="btn primary" onClick={() => ui.editProject()}>
-            Maak je eerste project
-          </button>
-        </div>
+        <EmptyTile
+          motif="gracht"
+          title="Nog geen projecten."
+          action={
+            <button type="button" className="btn primary" onClick={() => ui.editProject()}>
+              Maak je eerste project
+            </button>
+          }
+        >
+          Een verbouwing, een campagne, een vakantie: maak er een project van en zie steen voor steen hoe ver je bent.
+        </EmptyTile>
       )}
 
       {archived.length > 0 && (
@@ -115,6 +122,9 @@ export function ProjectsView({ data }: { data: Data }) {
           Instellingen
           <small>{sync.enabled ? 'Synchronisatie aan' : 'Alleen op dit apparaat'}</small>
         </a>
+        <div className="daily-tile">
+          <Tegeltje size={190}>{spreukVanDeDag()}</Tegeltje>
+        </div>
       </section>
     </div>
   );

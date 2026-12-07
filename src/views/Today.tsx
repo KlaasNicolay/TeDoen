@@ -1,5 +1,7 @@
 import { InlineAdd } from '../components/QuickAdd';
 import { TaskTree } from '../components/TaskList';
+import { EmptyTile, Tegeltje } from '../components/Tile';
+import { KLAAR, groet, spreukVanDeDag } from '../lib/spreuken';
 import { formatLong, today } from '../lib/dates';
 import { updateTask, type Data } from '../lib/store';
 import type { Task } from '../lib/types';
@@ -32,7 +34,7 @@ export function TodayView({ data }: { data: Data }) {
   return (
     <div className="view">
       <header className="view-head">
-        <p className="overline">Vandaag</p>
+        <p className="overline">{groet()}</p>
         <h1>{formatLong(now)}</h1>
         <p className="view-sub">
           {due.length + overdue.length === 0
@@ -63,12 +65,20 @@ export function TodayView({ data }: { data: Data }) {
           </div>
         )}
         <TaskTree tasks={due} data={data} showProject />
-        {due.length + overdue.length === 0 && (
-          <div className="empty">
-            <p className="empty-title">{doneToday ? 'Alles gedaan voor vandaag.' : 'Een lege dag.'}</p>
-            <p>{doneToday ? 'Mooi werk. De rest van de dag is van jou.' : 'Plan iets in, of geniet van de rust.'}</p>
-          </div>
-        )}
+        {due.length + overdue.length === 0 &&
+          (doneToday ? (
+            <div className="empty">
+              <Tegeltje size={150}>{spreukVanDeDag(KLAAR)}</Tegeltje>
+              <div className="empty-text">
+                <p className="empty-title">Alles gedaan voor vandaag.</p>
+                <p>Mooi werk. De rest van de dag is van jou.</p>
+              </div>
+            </div>
+          ) : (
+            <EmptyTile motif="schip" title="Een lege dag.">
+              De wind in de zeilen: plan iets in, of geniet van de rust.
+            </EmptyTile>
+          ))}
         <InlineAdd data={data} defaults={{ due: { date: now } }} />
       </section>
     </div>

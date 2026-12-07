@@ -4,7 +4,9 @@ import type { Data } from '../lib/store';
 import { useSyncStatus } from '../lib/sync';
 import { INBOX, colorHex } from '../lib/types';
 import { useUI } from '../lib/ui';
-import { Icon, Logo, type IconName } from './Icons';
+import { spreukVanDeDag } from '../lib/spreuken';
+import { Icon, type IconName } from './Icons';
+import { Tegeltje, Tile } from './Tile';
 import { Dot } from './Pickers';
 
 function same(a: Route, b: Route) {
@@ -53,7 +55,7 @@ export function Sidebar({ data, route }: { data: Data; route: Route }) {
   return (
     <nav className="sidebar" aria-label="Navigatie">
       <div className="brand">
-        <Logo size={30} />
+        <Tile motif="vink" size={34} tilt={-5} />
         <span className="wordmark">TeDoen</span>
       </div>
 
@@ -127,6 +129,7 @@ export function Sidebar({ data, route }: { data: Data; route: Route }) {
       )}
 
       <div className="sidebar-foot">
+        <Tegeltje>{spreukVanDeDag()}</Tegeltje>
         <a className={`nav-item${route.name === 'settings' ? ' active' : ''}`} href={href({ name: 'settings' })}>
           <span className="nav-icon">
             <Icon name="settings" />
@@ -153,7 +156,7 @@ const TABS: { to: Route; icon: IconName; label: string }[] = [
 export function TabBar({ data, route }: { data: Data; route: Route }) {
   const counts = useCounts(data);
   const active = (to: Route) =>
-    to.name === route.name || (to.name === 'projects' && ['project', 'label', 'settings'].includes(route.name));
+    to.name === route.name || (to.name === 'projects' && ['project', 'label', 'settings', 'huisstijl'].includes(route.name));
   return (
     <nav className="tabbar" aria-label="Navigatie">
       {TABS.map((t) => (

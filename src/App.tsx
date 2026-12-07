@@ -9,6 +9,7 @@ import { go, useRoute } from './lib/router';
 import { useData } from './lib/store';
 import { INBOX, type Project, type Task } from './lib/types';
 import { UIContext, type AddDefaults, type ToastAction, type UI } from './lib/ui';
+import { HuisstijlView } from './views/Huisstijl';
 import { LabelView } from './views/Label';
 import { ProjectView } from './views/Project';
 import { ProjectsView } from './views/Projects';
@@ -115,6 +116,7 @@ export function App() {
           {route.name === 'search' && <SearchView data={data} />}
           {route.name === 'projects' && <ProjectsView data={data} />}
           {route.name === 'settings' && <SettingsView />}
+          {route.name === 'huisstijl' && <HuisstijlView />}
           {route.name === 'project' && <ProjectView key={route.id} data={data} projectId={route.id} />}
           {route.name === 'label' && <LabelView key={route.id} data={data} labelId={route.id} />}
         </main>

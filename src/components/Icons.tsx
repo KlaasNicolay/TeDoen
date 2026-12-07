@@ -125,14 +125,3 @@ export function Icon({ name, size = 20, className }: { name: IconName; size?: nu
     </svg>
   );
 }
-
-/** Het beeldmerk: een Delfts-blauwe tegel met vinkje. */
-export function Logo({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="15" fill="var(--accent)" />
-      <rect x="6.5" y="6.5" width="51" height="51" rx="10" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth="1.5" />
-      <path d="M19 33.5 28.5 43 46 22" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}

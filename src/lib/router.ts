@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
 export type Route =
-  | { name: 'inbox' | 'today' | 'upcoming' | 'search' | 'projects' | 'settings' }
+  | { name: 'inbox' | 'today' | 'upcoming' | 'search' | 'projects' | 'settings' | 'huisstijl' }
   | { name: 'project' | 'label'; id: string };
 
 function parse(hash: string): Route {
   const [name, id] = hash.replace(/^#\/?/, '').split('/');
   if ((name === 'project' || name === 'label') && id) return { name, id };
-  if (name === 'inbox' || name === 'upcoming' || name === 'search' || name === 'projects' || name === 'settings') {
+  if (name === 'inbox' || name === 'upcoming' || name === 'search' || name === 'projects' || name === 'settings' || name === 'huisstijl') {
     return { name };
   }
   return { name: 'today' };

@@ -1,12 +1,14 @@
 # TeDoen
 
-Een takenlijst voor iPhone en MacBook waarmee je je projecten bijhoudt. Geïnspireerd op Todoist, maar helemaal van jou: je gegevens staan op je eigen apparaten en je eigen server.
+Een takenlijst voor iPhone en MacBook waarmee je je projecten bijhoudt, met het karakter van een Delfts-blauw tegeltje. Geïnspireerd op Todoist, maar helemaal van jou: je gegevens staan op je eigen apparaten en je eigen server.
 
 TeDoen is een web-app die je als gewone app installeert (een *PWA*). Hij werkt ook zonder internet en houdt je apparaten onderling gelijk.
 
 | MacBook | iPhone |
 | --- | --- |
-| ![Vandaag op de MacBook](docs/vandaag.jpg) | <img src="docs/iphone-project.jpg" alt="Project op de iPhone" width="260"> |
+| ![Vandaag op de MacBook](docs/vandaag.jpg) | <img src="docs/iphone-vandaag.jpg" alt="Alles gedaan, op de iPhone" width="260"> |
+
+![Het projectenoverzicht](docs/projecten.jpg)
 
 ## Wat kan het
 
@@ -41,6 +43,18 @@ Herkent TeDoen iets wat je niet bedoelde (bijvoorbeeld "morgen" in "Goede morgen
 ### Sneltoetsen (MacBook)
 
 `Q` taak toevoegen · `/` zoeken · `G` dan `V` Vandaag · `G` `I` Postvak In · `G` `B` Binnenkort · `G` `P` Projecten · `Esc` sluiten
+
+## Huisstijl: tegeltjeswijsheid
+
+Sinds versie 2 heeft TeDoen een eigen gezicht, geleend van het tegeltje aan de keukenmuur.
+
+- **Kleur**: kobaltblauw op glazuurwit, met oranje voor de ene knop waarmee je iets doet. Tekst is donkerblauw in plaats van zwart. Het donkere thema is nachtblauw.
+- **Tegels**: zes met de hand getekende illustraties (vinkje, schip, tulp, gracht, fiets, molen) voor lege schermen en het app-icoon. Vinkjes zijn kleine tegeltjes, projectkaarten hebben tegelhoeken in de projectkleur.
+- **Spreuken**: elke dag hangt er een ander tegeltje met een oud spreekwoord. Wie alles af heeft, krijgt er een voor bij de koffie.
+- **Letters**: Fraunces voor koppen en spreuken, Instrument Sans voor al het andere.
+- **Toon**: nuchter, warm en kort. "Hup, afgevinkt." in plaats van confetti.
+
+De volledige huisstijl staat in de app zelf: *Instellingen → Over de huisstijl*. De tekeningen staan in `src/components/Tile.tsx`, de spreuken in `src/lib/spreuken.ts`, kleuren en vormen bovenaan `src/styles.css`.
 
 ## Online zetten
 
