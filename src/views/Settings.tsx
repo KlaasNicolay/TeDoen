@@ -334,7 +334,7 @@ export function SettingsView() {
           <dt><kbd>Q</kbd></dt><dd>Taak toevoegen</dd>
           <dt><kbd>/</kbd></dt><dd>Zoeken</dd>
           <dt><kbd>G</kbd> <kbd>V</kbd></dt><dd>Naar Vandaag</dd>
-          <dt><kbd>G</kbd> <kbd>I</kbd></dt><dd>Naar Postvak In</dd>
+          <dt><kbd>G</kbd> <kbd>I</kbd></dt><dd>Naar Inbox</dd>
           <dt><kbd>G</kbd> <kbd>B</kbd></dt><dd>Naar Binnenkort</dd>
           <dt><kbd>G</kbd> <kbd>P</kbd></dt><dd>Naar Projecten</dd>
           <dt><kbd>Esc</kbd></dt><dd>Venster sluiten</dd>

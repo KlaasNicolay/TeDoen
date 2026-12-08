@@ -11,7 +11,7 @@ const titles = () => getData().tasks.map((t) => t.content);
 beforeEach(() => replaceAll([]));
 
 describe('taken', () => {
-  it('komen standaard in het Postvak In, in volgorde van toevoegen', () => {
+  it('komen standaard in de Inbox, in volgorde van toevoegen', () => {
     addTask({ content: 'a' });
     addTask({ content: 'b' });
     expect(titles()).toEqual(['a', 'b']);

@@ -74,7 +74,7 @@ export interface Label extends Base {
 
 export type Entity = Project | Section | Task | Label;
 
-/** Vaste id van het Postvak In; bestaat niet als Project-record. */
+/** Vaste id van de Inbox; bestaat niet als Project-record. */
 export const INBOX = 'inbox';
 
 /** De id's blijven zoals ze in bestaande gegevens staan; alleen naam en tint zijn veranderd. */

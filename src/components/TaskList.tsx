@@ -118,7 +118,7 @@ export function TaskRow({ task, data, showProject }: RowProps) {
                   </>
                 ) : (
                   <>
-                    Postvak In
+                    Inbox
                     <Icon name="inbox" size={13} />
                   </>
                 )}

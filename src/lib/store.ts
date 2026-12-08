@@ -138,7 +138,7 @@ export interface Data {
   byId: Record<string, Entity>;
   /** Subtaken per oudertaak, op volgorde. */
   children: Record<string, Task[]>;
-  /** Aantal openstaande taken per project (inclusief Postvak In). */
+  /** Aantal openstaande taken per project (inclusief Inbox). */
   openCount: Record<string, number>;
 }
 

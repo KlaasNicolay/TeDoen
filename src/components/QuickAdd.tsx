@@ -73,7 +73,7 @@ export function QuickAdd({ data, defaults, mode, onClose }: Props) {
     setLabelIds(defaults?.labels ?? []);
     if (mode === 'modal') {
       onClose();
-      ui.toast(`Toegevoegd aan ${project?.name ?? 'Postvak In'}`, {
+      ui.toast(`Toegevoegd aan ${project?.name ?? 'Inbox'}`, {
         label: 'Bekijk',
         run: () => go(project ? { name: 'project', id: project.id } : { name: 'inbox' }),
       });
@@ -203,7 +203,7 @@ export function QuickAdd({ data, defaults, mode, onClose }: Props) {
               <button type="button" className="place" {...p}>
                 {project ? <Dot color={project.color} /> : <Icon name="inbox" size={16} />}
                 <span>
-                  {project?.name ?? 'Postvak In'}
+                  {project?.name ?? 'Inbox'}
                   {section ? ` / ${section.name}` : ''}
                 </span>
                 <Icon name="chevron" size={13} className="down" />

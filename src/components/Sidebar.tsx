@@ -65,11 +65,11 @@ export function Sidebar({ data, route }: { data: Data; route: Route }) {
       </button>
 
       <div className="nav-group">
+        <Item to={{ name: 'inbox' }} route={route} icon={<Icon name="inbox" />} count={counts.inbox}>
+          Inbox
+        </Item>
         <Item to={{ name: 'today' }} route={route} icon={<Icon name="today" />} count={counts.today} alert={counts.overdue > 0}>
           Vandaag
-        </Item>
-        <Item to={{ name: 'inbox' }} route={route} icon={<Icon name="inbox" />} count={counts.inbox}>
-          Postvak In
         </Item>
         <Item to={{ name: 'upcoming' }} route={route} icon={<Icon name="upcoming" />}>
           Binnenkort
@@ -150,8 +150,8 @@ export function Sidebar({ data, route }: { data: Data; route: Route }) {
 }
 
 const TABS: { to: Route; icon: IconName; label: string }[] = [
+  { to: { name: 'inbox' }, icon: 'inbox', label: 'Inbox' },
   { to: { name: 'today' }, icon: 'today', label: 'Vandaag' },
-  { to: { name: 'inbox' }, icon: 'inbox', label: 'Postvak In' },
   { to: { name: 'upcoming' }, icon: 'upcoming', label: 'Binnenkort' },
   { to: { name: 'search' }, icon: 'search', label: 'Zoeken' },
   { to: { name: 'projects' }, icon: 'grid', label: 'Projecten' },

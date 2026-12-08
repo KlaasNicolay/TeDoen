@@ -66,13 +66,13 @@ export function ProjectMenu({
         />
       )}
       <div className="menu-scroll">
-        {match('Postvak In') && (
+        {match('Inbox') && (
           <MenuItem
             icon={<Icon name="inbox" size={18} />}
             selected={projectId === INBOX && !sectionId}
             onClick={() => pick(INBOX, null)}
           >
-            Postvak In
+            Inbox
           </MenuItem>
         )}
         {projects.map((p) => {

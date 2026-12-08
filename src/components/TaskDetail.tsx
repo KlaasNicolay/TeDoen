@@ -83,7 +83,7 @@ export function TaskDetail({ task, data, onClose }: { task: Task; data: Data; on
                 <button type="button" className="place" {...p}>
                   {project ? <Dot color={project.color} /> : <Icon name="inbox" size={16} />}
                   <span>
-                    {project?.name ?? 'Postvak In'}
+                    {project?.name ?? 'Inbox'}
                     {section ? ` / ${section.name}` : ''}
                   </span>
                   <Icon name="chevron" size={13} className="down" />

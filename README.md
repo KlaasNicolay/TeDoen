@@ -12,7 +12,7 @@ TeDoen is een web-app die je als gewone app installeert (een *PWA*). Hij werkt o
 
 ## Wat kan het
 
-- **Postvak In, Vandaag en Binnenkort** — snel iets noteren, zien wat vandaag moet en wat eraan komt.
+- **Inbox, Vandaag en Binnenkort** — snel iets noteren, zien wat vandaag moet en wat eraan komt.
 - **Projecten** met kleur, secties en een voortgangsbalk; projecten kunnen onder een hoofdproject vallen. Het overzicht *Projecten* laat per project zien hoe ver je bent en wat te laat is.
 - **Taken** met datum en tijd, een losse deadline, prioriteit (P1–P3), labels, een beschrijving en subtaken.
 - **Herhalende taken**: elke dag, elke werkdag, elke maandag en donderdag, elke 2 weken, elke 15e, elke 1e donderdag van de maand…
@@ -44,7 +44,7 @@ Herkent TeDoen iets wat je niet bedoelde (bijvoorbeeld "morgen" in "Goede morgen
 
 ### Sneltoetsen (MacBook)
 
-`Q` taak toevoegen · `/` zoeken · `G` dan `V` Vandaag · `G` `I` Postvak In · `G` `B` Binnenkort · `G` `P` Projecten · `Esc` sluiten
+`Q` taak toevoegen · `/` zoeken · `G` dan `V` Vandaag · `G` `I` Inbox · `G` `B` Binnenkort · `G` `P` Projecten · `Esc` sluiten
 
 ## Huisstijl
 

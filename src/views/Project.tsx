@@ -179,11 +179,11 @@ export function ProjectView({ data, projectId }: { data: Data; projectId: string
       <header className="view-head">
         <div className="view-title">
           {project ? <Dot color={project.color} /> : null}
-          <h1>{project?.name ?? 'Postvak In'}</h1>
+          <h1>{project?.name ?? 'Inbox'}</h1>
           <span className="grow" />
           <Popover
             align="end"
-            title={project?.name ?? 'Postvak In'}
+            title={project?.name ?? 'Inbox'}
             trigger={(p) => (
               <button type="button" className="icon-btn" aria-label="Project-acties" {...p}>
                 <Icon name="more" />
@@ -276,7 +276,7 @@ export function ProjectView({ data, projectId }: { data: Data; projectId: string
       <section className="group">
         <TaskTree tasks={looseShown} data={data} showCompleted={showCompleted} nested sortable />
         {isInbox && !looseShown.length && (
-          <Empty title="Je postvak is leeg.">
+          <Empty title="Je inbox is leeg.">
             Alles wat je snel noteert, komt hier terecht tot je het een plek geeft.
           </Empty>
         )}
