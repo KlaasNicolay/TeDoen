@@ -3,7 +3,7 @@ import { Icon } from '../components/Icons';
 import { MenuItem, Popover } from '../components/Popover';
 import { InlineAdd } from '../components/QuickAdd';
 import { TaskTree } from '../components/TaskList';
-import { EmptyTile } from '../components/Tile';
+import { Empty } from '../components/Empty';
 import { go } from '../lib/router';
 import { deleteLabel, updateLabel, type Data } from '../lib/store';
 import { COLORS, colorHex, type Label } from '../lib/types';
@@ -19,9 +19,7 @@ export function LabelView({ data, labelId }: { data: Data; labelId: string }) {
   if (!label || label.deleted) {
     return (
       <div className="view">
-        <EmptyTile motif="fiets" title="Dit label is gevlogen.">
-          Het bestaat niet meer, of nog niet op dit apparaat.
-        </EmptyTile>
+        <Empty title="Dit label bestaat niet.">Het is verwijderd, of nog niet gesynchroniseerd naar dit apparaat.</Empty>
       </div>
     );
   }

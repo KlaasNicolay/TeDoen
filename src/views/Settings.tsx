@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
-import { href } from '../lib/router';
-import { VERSION } from '../lib/spreuken';
+import { VERSION } from '../components/Empty';
 import { flush, getState, replaceAll } from '../lib/store';
 import {
   createPairCode, disableSync, enableSync, getSyncKey, joinWithCode, joinWithKey, syncNow, useSyncStatus,
@@ -313,12 +312,7 @@ export function SettingsView() {
         </dl>
       </section>
 
-      <p className="colophon">
-        TeDoen {VERSION} · je gegevens staan op je eigen apparaten en je eigen server ·{' '}
-        <a className="link" href={href({ name: 'huisstijl' })}>
-          Over de huisstijl
-        </a>
-      </p>
+      <p className="colophon">TeDoen {VERSION} · je gegevens staan op je eigen apparaten en je eigen server.</p>
     </div>
   );
 }

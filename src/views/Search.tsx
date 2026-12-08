@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Icon } from '../components/Icons';
 import { Dot } from '../components/Pickers';
 import { TaskTree } from '../components/TaskList';
-import { EmptyTile } from '../components/Tile';
+import { Empty } from '../components/Empty';
 import { href } from '../lib/router';
 import type { Data } from '../lib/store';
 import type { Label } from '../lib/types';
@@ -65,9 +65,7 @@ export function SearchView({ data }: { data: Data }) {
           </div>
           <TaskTree tasks={tasks.slice(0, 200)} data={data} showProject showCompleted />
           {!tasks.length && !projects.length && (
-            <EmptyTile motif="fiets" title={`Niets gevonden voor “${query.trim()}”.`}>
-              Een rondje om de kerk gemaakt, maar het staat er niet. Probeer een ander woord.
-            </EmptyTile>
+            <Empty title={`Niets gevonden voor “${query.trim()}”.`}>Probeer een ander woord.</Empty>
           )}
         </section>
       )}

@@ -1,6 +1,6 @@
 import { Icon } from '../components/Icons';
-import { CardCorners, EmptyTile, Tegeltje } from '../components/Tile';
-import { spreukVanDeDag } from '../lib/spreuken';
+import { Empty } from '../components/Empty';
+import { Dot } from '../components/Pickers';
 import { formatDate, today } from '../lib/dates';
 import { href } from '../lib/router';
 import { type Data } from '../lib/store';
@@ -19,10 +19,10 @@ function Card({ project, data }: { project: Project; data: Data }) {
   const color = colorHex(project.color);
   return (
     <a className="project-card" href={href({ name: 'project', id: project.id })} style={{ '--c': color } as React.CSSProperties}>
-      <CardCorners />
       <div className="card-top">
+        <Dot color={project.color} />
         <h3>{project.name}</h3>
-        {project.favorite && <Icon name="star" size={16} className="fav" />}
+        {project.favorite && <Icon name="star" size={14} className="fav" />}
       </div>
       <div className="card-pct">
         <strong>{prog.pct}</strong>
@@ -74,8 +74,7 @@ export function ProjectsView({ data }: { data: Data }) {
           ))}
         </div>
       ) : (
-        <EmptyTile
-          motif="gracht"
+        <Empty
           title="Nog geen projecten."
           action={
             <button type="button" className="btn primary" onClick={() => ui.editProject()}>
@@ -83,8 +82,8 @@ export function ProjectsView({ data }: { data: Data }) {
             </button>
           }
         >
-          Een verbouwing, een campagne, een vakantie: maak er een project van en zie steen voor steen hoe ver je bent.
-        </EmptyTile>
+          Bundel taken die bij elkaar horen en zie per project hoe ver je bent.
+        </Empty>
       )}
 
       {archived.length > 0 && (
@@ -122,9 +121,6 @@ export function ProjectsView({ data }: { data: Data }) {
           Instellingen
           <small>{sync.enabled ? 'Synchronisatie aan' : 'Alleen op dit apparaat'}</small>
         </a>
-        <div className="daily-tile">
-          <Tegeltje size={190}>{spreukVanDeDag()}</Tegeltje>
-        </div>
       </section>
     </div>
   );

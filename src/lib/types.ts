@@ -71,17 +71,18 @@ export type Entity = Project | Section | Task | Label;
 /** Vaste id van het Postvak In; bestaat niet als Project-record. */
 export const INBOX = 'inbox';
 
+/** De id's blijven zoals ze in bestaande gegevens staan; alleen naam en tint zijn veranderd. */
 export const COLORS: { id: string; name: string; hex: string }[] = [
-  { id: 'delft', name: 'Delfts blauw', hex: '#2647c8' },
-  { id: 'oranje', name: 'Oranje', hex: '#e8641b' },
-  { id: 'tulp', name: 'Tulp', hex: '#d2385f' },
-  { id: 'polder', name: 'Polder', hex: '#3d8b4f' },
-  { id: 'zee', name: 'Zee', hex: '#1a8a94' },
-  { id: 'kaas', name: 'Kaas', hex: '#d49a12' },
-  { id: 'heide', name: 'Heide', hex: '#8552b8' },
-  { id: 'klei', name: 'Klei', hex: '#a2603a' },
-  { id: 'lei', name: 'Lei', hex: '#5d6878' },
-  { id: 'mos', name: 'Mos', hex: '#6f7f2a' },
+  { id: 'delft', name: 'Blauw', hex: '#3867e0' },
+  { id: 'oranje', name: 'Oranje', hex: '#e8702a' },
+  { id: 'tulp', name: 'Rood', hex: '#dc3b4b' },
+  { id: 'polder', name: 'Groen', hex: '#2f9e5b' },
+  { id: 'zee', name: 'Turquoise', hex: '#1b9aa0' },
+  { id: 'kaas', name: 'Geel', hex: '#d9a514' },
+  { id: 'heide', name: 'Paars', hex: '#8257d6' },
+  { id: 'klei', name: 'Bruin', hex: '#a2663f' },
+  { id: 'lei', name: 'Grijs', hex: '#6b7280' },
+  { id: 'mos', name: 'Olijf', hex: '#7a8a2e' },
 ];
 
 export function colorHex(id: string): string {

@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react';
 import { formatDate } from './dates';
-import { afgevinkt } from './spreuken';
 import { completeTask, uncompleteTask } from './store';
 import type { Due, Project, Task } from './types';
 
@@ -35,7 +34,7 @@ export function toggleTask(ui: UI, task: Task) {
   }
   const result = completeTask(task.id);
   if (!result) return;
-  ui.toast(result.next ? `Gedaan. Tot ${formatDate(result.next).toLowerCase()}.` : afgevinkt(), {
+  ui.toast(result.next ? `Volgende keer: ${formatDate(result.next).toLowerCase()}` : 'Afgerond', {
     label: 'Ongedaan maken',
     run: result.undo,
   });
