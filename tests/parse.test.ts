@@ -92,3 +92,30 @@ describe('herhaling', () => {
     expect(formatDate('2027-03-01', '2026-12-07')).toBe('1 mrt 2027');
   });
 });
+
+describe('herhalingen per maand', () => {
+  it('herkent de n-de weekdag van de maand', () => {
+    // 7 december 2026 is een maandag; de 1e donderdag van december (3 dec) is al voorbij.
+    expect(p('Foto’s cureren elke 1e donderdag').due).toEqual({ date: '2027-01-07', recurrence: { every: 1, unit: 'month', nth: { n: 1, weekday: 4 } } });
+    expect(p('Dashboard elke 2e maandag').due).toEqual({ date: '2026-12-14', recurrence: { every: 1, unit: 'month', nth: { n: 2, weekday: 1 } } });
+  });
+  it('herkent een vaste dag van de maand', () => {
+    expect(p('Administratie elke 1e').due).toEqual({ date: '2027-01-01', recurrence: { every: 1, unit: 'month' } });
+    expect(p('Potjes verdelen elke 25e').due).toEqual({ date: '2026-12-25', recurrence: { every: 1, unit: 'month' } });
+    expect(p('Afsluiten elke 31e', ).due).toEqual({ date: '2026-12-31', recurrence: { every: 1, unit: 'month' } });
+  });
+  it('herkent afkortingen en "volgende" binnen een herhaling', () => {
+    expect(p('Input vragen elke volgende ma').due).toEqual({ date: '2026-12-07', recurrence: { every: 1, unit: 'week', weekdays: [1] } });
+    expect(p('Nieuwsbrief elke volgend donderdag').due).toEqual({ date: '2026-12-10', recurrence: { every: 1, unit: 'week', weekdays: [4] } });
+    expect(p('Ma bellen').due).toBeNull();
+  });
+  it('schuift de n-de weekdag door naar de volgende maand', () => {
+    const r = { every: 1, unit: 'month' as const, nth: { n: 1, weekday: 4 } };
+    expect(nextOccurrence({ date: '2026-12-03', recurrence: r }, '2026-12-03')).toBe('2027-01-07');
+    expect(nextOccurrence({ date: '2026-12-03', recurrence: r }, '2027-02-20')).toBe('2027-03-04');
+    expect(nextOccurrence({ date: '2026-12-01', recurrence: r }, '2026-11-30')).toBe('2026-12-03');
+    expect(describeRecurrence(r)).toBe('Elke 1e donderdag');
+    // een 5e maandag bestaat niet altijd: dan de laatste maandag
+    expect(nextOccurrence({ date: '2026-11-30', recurrence: { every: 1, unit: 'month', nth: { n: 5, weekday: 1 } } }, '2026-11-30')).toBe('2026-12-28');
+  });
+});

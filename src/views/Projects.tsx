@@ -3,7 +3,7 @@ import { Empty } from '../components/Empty';
 import { Dot } from '../components/Pickers';
 import { formatDate, today } from '../lib/dates';
 import { href } from '../lib/router';
-import { type Data } from '../lib/store';
+import { parentOf, type Data } from '../lib/store';
 import { useSyncStatus } from '../lib/sync';
 import { colorHex, type Project } from '../lib/types';
 import { useUI } from '../lib/ui';
@@ -48,6 +48,13 @@ export function ProjectsView({ data }: { data: Data }) {
   const sync = useSyncStatus();
   const active = data.projects.filter((p) => !p.archived);
   const archived = data.projects.filter((p) => p.archived);
+  // Hoofdprojecten met subprojecten worden een kopje; de rest staat los bovenaan.
+  const groups = active
+    .filter((p) => !parentOf(data, p))
+    .map((parent) => ({ parent, children: active.filter((c) => parentOf(data, c)?.id === parent.id) }))
+    .filter((g) => g.children.length > 0);
+  const grouped = new Set(groups.flatMap((g) => [g.parent.id, ...g.children.map((c) => c.id)]));
+  const loose = active.filter((p) => !grouped.has(p.id));
 
   return (
     <div className="view wide">
@@ -68,11 +75,30 @@ export function ProjectsView({ data }: { data: Data }) {
       </header>
 
       {active.length > 0 ? (
-        <div className="project-grid">
-          {active.map((p) => (
-            <Card key={p.id} project={p} data={data} />
+        <>
+          {loose.length > 0 && (
+            <div className="project-grid">
+              {loose.map((p) => (
+                <Card key={p.id} project={p} data={data} />
+              ))}
+            </div>
+          )}
+          {groups.map((g) => (
+            <section key={g.parent.id} className="project-group">
+              <a className="project-group-head" href={href({ name: 'project', id: g.parent.id })}>
+                <Dot color={g.parent.color} />
+                <h2>{g.parent.name}</h2>
+                <span className="count">{g.children.length}</span>
+              </a>
+              <div className="project-grid">
+                {(data.openCount[g.parent.id] ?? 0) > 0 && <Card project={g.parent} data={data} />}
+                {g.children.map((p) => (
+                  <Card key={p.id} project={p} data={data} />
+                ))}
+              </div>
+            </section>
           ))}
-        </div>
+        </>
       ) : (
         <Empty
           title="Nog geen projecten."

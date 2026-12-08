@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { describeRecurrence, formatDue, isOverdue } from '../lib/dates';
+import { describeRecurrence, formatDate, formatDue, isOverdue, today } from '../lib/dates';
 import { addTask, deleteTask, moveTask, updateTask, type Data } from '../lib/store';
 import { INBOX, colorHex, type Label, type Project, type Section, type Task } from '../lib/types';
 import { toggleTask, useUI } from '../lib/ui';
@@ -195,6 +195,30 @@ export function TaskDetail({ task, data, onClose }: { task: Task; data: Data; on
               )}
             >
               {(close) => <DatePicker value={task.due} onChange={(due) => updateTask(task.id, { due })} close={close} />}
+            </Popover>
+
+            <Popover
+              title="Deadline"
+              trigger={(p) => (
+                <button
+                  type="button"
+                  className={`prop-row${task.deadline && !task.completedAt && task.deadline < today() ? ' overdue' : ''}`}
+                  {...p}
+                >
+                  <Icon name="clock" size={18} />
+                  <span className="prop-name">Deadline</span>
+                  <span className="prop-value">{task.deadline ? formatDate(task.deadline) : 'Geen'}</span>
+                </button>
+              )}
+            >
+              {(close) => (
+                <DatePicker
+                  dateOnly
+                  value={task.deadline ? { date: task.deadline } : null}
+                  onChange={(due) => updateTask(task.id, { deadline: due?.date ?? null })}
+                  close={close}
+                />
+              )}
             </Popover>
 
             <Popover

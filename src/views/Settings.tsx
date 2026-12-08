@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
 import { VERSION } from '../components/Empty';
-import { flush, getState, replaceAll } from '../lib/store';
+import { flush, getState, importEntities, replaceAll } from '../lib/store';
 import {
   createPairCode, disableSync, enableSync, getSyncKey, joinWithCode, joinWithKey, syncNow, useSyncStatus,
   type SyncError,
@@ -210,6 +210,8 @@ function DataSection() {
     URL.revokeObjectURL(a.href);
   };
 
+  const [replace, setReplace] = useState(false);
+
   const importData = async (f: File) => {
     try {
       const parsed = JSON.parse(await f.text()) as { app?: string; entities?: Entity[] };
@@ -217,23 +219,50 @@ function DataSection() {
       if (parsed.app !== 'tedoen' || !Array.isArray(entities) || entities.some((e) => !e?.id || !e.kind)) {
         throw new Error('format');
       }
-      if (!confirm(`Hiermee vervang je alles in TeDoen door de ${entities.length} items uit dit bestand. Doorgaan?`)) return;
-      replaceAll(entities);
-      ui.toast('Reservekopie teruggezet');
+      const tasks = entities.filter((e) => e.kind === 'task').length;
+      const projects = entities.filter((e) => e.kind === 'project').length;
+      if (replace) {
+        if (!confirm(`Hiermee vervang je alles in TeDoen door de ${entities.length} items uit dit bestand. Doorgaan?`)) return;
+        replaceAll(entities);
+        ui.toast('Reservekopie teruggezet');
+      } else {
+        importEntities(entities);
+        ui.toast(`${tasks} taken en ${projects} projecten toegevoegd`);
+      }
     } catch {
-      ui.toast('Dit bestand is geen TeDoen-reservekopie');
+      ui.toast('Dit bestand is geen TeDoen-bestand');
     }
   };
 
   return (
     <section className="card">
-      <h2>Reservekopie</h2>
-      <p>Bewaar al je projecten en taken in één bestand, of zet een eerdere kopie terug.</p>
+      <h2>Reservekopie en importeren</h2>
+      <p>
+        Bewaar al je projecten en taken in één bestand. Een bestand importeren voegt de inhoud toe aan wat je al hebt;
+        een reservekopie terugzetten vervangt alles.
+      </p>
       <div className="row">
         <button type="button" className="btn" onClick={() => void exportData()}>
           Download reservekopie
         </button>
-        <button type="button" className="btn" onClick={() => file.current?.click()}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setReplace(false);
+            file.current?.click();
+          }}
+        >
+          Importeer bestand
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setReplace(true);
+            file.current?.click();
+          }}
+        >
           Zet reservekopie terug
         </button>
         <input

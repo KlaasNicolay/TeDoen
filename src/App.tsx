@@ -134,7 +134,7 @@ export function App() {
         </div>
       )}
 
-      {projectDialog && <ProjectDialog project={projectDialog.project} onClose={() => setProjectDialog(null)} />}
+      {projectDialog && <ProjectDialog project={projectDialog.project} data={data} onClose={() => setProjectDialog(null)} />}
 
       {toast && (
         <div key={toast.id} className="toast" role="status">

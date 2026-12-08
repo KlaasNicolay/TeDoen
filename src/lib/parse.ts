@@ -1,4 +1,4 @@
-import { addDays, addMonths, fromISO, nextWeekday, toISO, today as todayISO } from './dates';
+import { addDays, addMonths, fromISO, nextWeekday, nthWeekdayOfMonth, toISO, today as todayISO } from './dates';
 import type { Due, Priority, Recurrence } from './types';
 
 export type TokenType = 'date' | 'priority' | 'project' | 'label';
@@ -34,6 +34,10 @@ const WEEKDAY_MAP: Record<string, number> = {
   sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6,
 };
 const WD = Object.keys(WEEKDAY_MAP).join('|');
+/** Afkortingen gelden alleen binnen een herhaling ("elke ma"); los zijn het te gewone woorden. */
+const WD_SHORT: Record<string, number> = { zo: 0, ma: 1, di: 2, wo: 3, do: 4, vr: 5, za: 6 };
+const WD_ANY = `${WD}|${Object.keys(WD_SHORT).join('|')}`;
+const weekdayOf = (w: string) => WEEKDAY_MAP[w.toLowerCase()] ?? WD_SHORT[w.toLowerCase()];
 
 const MONTH_MAP: Record<string, number> = {
   januari: 0, jan: 0, january: 0,
@@ -76,11 +80,26 @@ function find<T>(text: string, pattern: string, map: (m: RegExpExecArray) => T |
   return null;
 }
 
+/** Dag van de maand uit "elke 15e"; bepaalt de eerste datum, de herhaling zelf is gewoon maandelijks. */
+let dayOfMonth: number | null = null;
+
 function findRecurrence(text: string): Found<Recurrence> | null {
+  dayOfMonth = null;
   return (
     find<Recurrence>(text, `${EVERY} (?:werkdag|weekday)`, () => ({ every: 1, unit: 'week', weekdays: [1, 2, 3, 4, 5] })) ??
-    find<Recurrence>(text, `${EVERY} (\\d+ )?((?:${WD})(?:(?:, | en | and |, en )(?:${WD}))*)`, (m) => {
-      const weekdays = [...new Set(m[2].toLowerCase().split(/, en |, | en | and /).map((w) => WEEKDAY_MAP[w]))];
+    find<Recurrence>(text, `${EVERY} ([1-5])e (${WD_ANY})`, (m) => ({
+      every: 1,
+      unit: 'month',
+      nth: { n: parseInt(m[1]), weekday: weekdayOf(m[2]) },
+    })) ??
+    find<Recurrence>(text, `${EVERY} (\\d{1,2})e`, (m) => {
+      const day = parseInt(m[1]);
+      if (day < 1 || day > 31) return null;
+      dayOfMonth = day;
+      return { every: 1, unit: 'month' };
+    }) ??
+    find<Recurrence>(text, `${EVERY} (\\d+ )?(?:volgende? )?((?:${WD_ANY})(?:(?:, | en | and |, en )(?:${WD_ANY}))*)`, (m) => {
+      const weekdays = [...new Set(m[2].toLowerCase().split(/, en |, | en | and /).map(weekdayOf))];
       return { every: m[1] ? Math.max(1, parseInt(m[1])) : 1, unit: 'week', weekdays };
     }) ??
     find<Recurrence>(text, `${EVERY} (\\d+ )?(${UNITS})`, (m) => ({
@@ -164,6 +183,20 @@ function findTime(text: string): Found<string> | null {
 
 /** Eerste datum van een herhaling als er geen losse datum bij staat. */
 function firstOccurrence(r: Recurrence, now: string): string {
+  const month = now.slice(0, 8) + '01';
+  if (r.unit === 'month' && r.nth) {
+    const here = nthWeekdayOfMonth(month, r.nth.n, r.nth.weekday);
+    return here >= now ? here : nthWeekdayOfMonth(addMonths(month, 1), r.nth.n, r.nth.weekday);
+  }
+  if (r.unit === 'month' && dayOfMonth) {
+    // Een maand zonder die dag (de 31e in februari) valt terug op de laatste dag.
+    const inMonth = (m: string) => {
+      const d = fromISO(m);
+      const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      return addDays(m, Math.min(dayOfMonth!, last) - 1);
+    };
+    return inMonth(month) >= now ? inMonth(month) : inMonth(addMonths(month, 1));
+  }
   if (r.unit === 'week' && r.weekdays?.length) {
     const cur = fromISO(now).getDay();
     if (r.weekdays.includes(cur)) return now;

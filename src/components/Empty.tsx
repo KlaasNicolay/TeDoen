@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export const VERSION = '2.1';
+export const VERSION = '2.2';
 
 /** Het beeldmerk: een afgevinkt rondje. */
 export function Mark({ size = 22 }: { size?: number }) {

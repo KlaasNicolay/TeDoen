@@ -10,6 +10,8 @@ interface Props {
   value: Due | null;
   onChange: (due: Due | null) => void;
   close: () => void;
+  /** Alleen een datum kiezen, zonder tijd of herhaling (voor de deadline). */
+  dateOnly?: boolean;
 }
 
 const REPEATS: { label: string; value: Recurrence | null }[] = [
@@ -22,7 +24,7 @@ const REPEATS: { label: string; value: Recurrence | null }[] = [
   { label: 'Elk jaar', value: { every: 1, unit: 'year' } },
 ];
 
-export function DatePicker({ value, onChange, close }: Props) {
+export function DatePicker({ value, onChange, close, dateOnly }: Props) {
   const now = today();
   const [text, setText] = useState('');
   const [month, setMonth] = useState((value?.date ?? now).slice(0, 7) + '-01');
@@ -61,7 +63,7 @@ export function DatePicker({ value, onChange, close }: Props) {
         onSubmit={(e) => {
           e.preventDefault();
           if (parsed) {
-            onChange(parsed);
+            onChange(dateOnly ? { date: parsed.date } : parsed);
             close();
           }
         }}
@@ -69,7 +71,7 @@ export function DatePicker({ value, onChange, close }: Props) {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Typ een datum: vrijdag, 24 dec, elke maand…"
+          placeholder={dateOnly ? 'Typ een datum: vrijdag, 24 dec…' : 'Typ een datum: vrijdag, 24 dec, elke maand…'}
           aria-label="Datum typen"
           enterKeyHint="done"
         />
@@ -97,7 +99,7 @@ export function DatePicker({ value, onChange, close }: Props) {
               close();
             }}
           >
-            <span>Geen datum</span>
+            <span>{dateOnly ? 'Geen deadline' : 'Geen datum'}</span>
           </button>
         )}
       </div>
@@ -135,7 +137,7 @@ export function DatePicker({ value, onChange, close }: Props) {
         </div>
       </div>
 
-      <div className="dp-extra">
+      {!dateOnly && <div className="dp-extra">
         <label>
           <Icon name="clock" size={16} />
           <input
@@ -167,7 +169,7 @@ export function DatePicker({ value, onChange, close }: Props) {
             )}
           </select>
         </label>
-      </div>
+      </div>}
     </div>
   );
 }

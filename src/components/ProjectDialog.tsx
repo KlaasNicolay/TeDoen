@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { go } from '../lib/router';
-import { addProject, updateProject } from '../lib/store';
+import { addProject, parentOf, updateProject, type Data } from '../lib/store';
 import { COLORS, type Project } from '../lib/types';
 import { Icon } from './Icons';
 
-export function ProjectDialog({ project, onClose }: { project?: Project; onClose: () => void }) {
+export function ProjectDialog({ project, data, onClose }: { project?: Project; data: Data; onClose: () => void }) {
   const [name, setName] = useState(project?.name ?? '');
   const [color, setColor] = useState(project?.color ?? COLORS[0].id);
   const [favorite, setFavorite] = useState(project?.favorite ?? false);
+  const [parentId, setParentId] = useState(project ? (parentOf(data, project)?.id ?? '') : '');
+  // Eén niveau diep: een project met subprojecten kan zelf niet onder een ander project vallen.
+  const hasChildren = !!project && data.projects.some((p) => p.parentId === project.id);
+  const parents = data.projects.filter((p) => !p.archived && !parentOf(data, p) && p.id !== project?.id);
 
   return (
     <div className="modal-layer" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -20,8 +24,8 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
           e.preventDefault();
           const n = name.trim();
           if (!n) return;
-          if (project) updateProject(project.id, { name: n, color, favorite });
-          else go({ name: 'project', id: addProject(n, color, favorite).id });
+          if (project) updateProject(project.id, { name: n, color, favorite, parentId: parentId || null });
+          else go({ name: 'project', id: addProject(n, color, favorite, parentId || null).id });
           onClose();
         }}
       >
@@ -50,6 +54,19 @@ export function ProjectDialog({ project, onClose }: { project?: Project; onClose
             ))}
           </div>
         </div>
+        {parents.length > 0 && !hasChildren && (
+          <label className="field">
+            <span>Valt onder</span>
+            <select value={parentId} onChange={(e) => setParentId(e.target.value)}>
+              <option value="">Geen (hoofdproject)</option>
+              {parents.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="toggle">
           <input type="checkbox" checked={favorite} onChange={(e) => setFavorite(e.target.checked)} />
           <span>Toon bij favorieten</span>

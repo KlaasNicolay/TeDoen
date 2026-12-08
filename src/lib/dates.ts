@@ -85,7 +85,21 @@ const UNIT_NL: Record<Recurrence['unit'], [string, string]> = {
   year: ['jaar', 'jaar'],
 };
 
+/** De n-de weekdag van een maand (maand als YYYY-MM-01); bestaat die niet, dan de laatste. */
+export function nthWeekdayOfMonth(monthStart: string, n: number, weekday: number): string {
+  const first = fromISO(monthStart);
+  const offset = (weekday - first.getDay() + 7) % 7;
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  let day = 1 + offset + (n - 1) * 7;
+  while (day > last) day -= 7;
+  return toISO(new Date(first.getFullYear(), first.getMonth(), day));
+}
+
 export function describeRecurrence(r: Recurrence): string {
+  if (r.unit === 'month' && r.nth) {
+    const day = `${r.nth.n}e ${WEEKDAYS[r.nth.weekday]}`;
+    return r.every > 1 ? `Elke ${r.every} maanden op de ${day}` : `Elke ${day}`;
+  }
   if (r.unit === 'week' && r.weekdays?.length) {
     const days = [...r.weekdays].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
     if (days.join() === '1,2,3,4,5') return 'Elke werkdag';
@@ -114,6 +128,12 @@ function step(date: string, r: Recurrence): string {
       return best;
     }
     case 'month':
+      if (r.nth) {
+        // Eerst nog deze maand proberen (de datum kan vóór de n-de weekdag liggen), anders verder.
+        const here = nthWeekdayOfMonth(date.slice(0, 8) + '01', r.nth.n, r.nth.weekday);
+        if (here > date) return here;
+        return nthWeekdayOfMonth(addMonths(date.slice(0, 8) + '01', r.every), r.nth.n, r.nth.weekday);
+      }
       return addMonths(date, r.every);
     case 'year':
       return addMonths(date, 12 * r.every);

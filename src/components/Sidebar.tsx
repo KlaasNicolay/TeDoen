@@ -1,6 +1,6 @@
 import { today } from '../lib/dates';
 import { href, type Route } from '../lib/router';
-import type { Data } from '../lib/store';
+import { parentOf, type Data } from '../lib/store';
 import { useSyncStatus } from '../lib/sync';
 import { INBOX, colorHex } from '../lib/types';
 import { useUI } from '../lib/ui';
@@ -13,10 +13,10 @@ function same(a: Route, b: Route) {
 }
 
 function Item({
-  to, route, icon, children, count, alert,
-}: { to: Route; route: Route; icon: React.ReactNode; children: React.ReactNode; count?: number; alert?: boolean }) {
+  to, route, icon, children, count, alert, child,
+}: { to: Route; route: Route; icon: React.ReactNode; children: React.ReactNode; count?: number; alert?: boolean; child?: boolean }) {
   return (
-    <a className={`nav-item${same(to, route) ? ' active' : ''}`} href={href(to)} aria-current={same(to, route) ? 'page' : undefined}>
+    <a className={`nav-item${same(to, route) ? ' active' : ''}${child ? ' child' : ''}`} href={href(to)} aria-current={same(to, route) ? 'page' : undefined}>
       <span className="nav-icon">{icon}</span>
       <span className="nav-label">{children}</span>
       {!!count && <span className={`nav-count${alert ? ' alert' : ''}`}>{count}</span>}
@@ -100,7 +100,14 @@ export function Sidebar({ data, route }: { data: Data; route: Route }) {
           </button>
         </div>
         {projects.map((p) => (
-          <Item key={p.id} to={{ name: 'project', id: p.id }} route={route} icon={<Dot color={p.color} />} count={data.openCount[p.id]}>
+          <Item
+            key={p.id}
+            to={{ name: 'project', id: p.id }}
+            route={route}
+            icon={<Dot color={p.color} />}
+            count={data.openCount[p.id]}
+            child={!!parentOf(data, p)}
+          >
             {p.name}
           </Item>
         ))}

@@ -16,6 +16,8 @@ export interface Project extends Base {
   favorite: boolean;
   archived: boolean;
   createdAt: number;
+  /** Project waar dit project onder valt (één niveau diep). */
+  parentId?: string | null;
 }
 
 export interface Section extends Base {
@@ -30,6 +32,8 @@ export interface Recurrence {
   unit: 'day' | 'week' | 'month' | 'year';
   /** 0 = zondag … 6 = zaterdag. Alleen bij unit 'week'. */
   weekdays?: number[];
+  /** Alleen bij unit 'month': de n-de weekdag van de maand, bijvoorbeeld de 1e donderdag. */
+  nth?: { n: number; weekday: number };
 }
 
 export interface Due {
@@ -57,6 +61,8 @@ export interface Task extends Base {
   labels: string[];
   completedAt: number | null;
   createdAt: number;
+  /** Uiterste datum (YYYY-MM-DD), los van de datum waarop je eraan wilt werken. */
+  deadline?: string | null;
 }
 
 export interface Label extends Base {

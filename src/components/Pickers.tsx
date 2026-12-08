@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ensureLabel, type Data } from '../lib/store';
+import { ensureLabel, parentOf, type Data } from '../lib/store';
 import { INBOX, colorHex, type Priority } from '../lib/types';
 import { Icon } from './Icons';
 import { MenuItem } from './Popover';
@@ -81,13 +81,16 @@ export function ProjectMenu({
           return (
             <div key={p.id}>
               {showProject && (
-                <MenuItem
-                  icon={<Dot color={p.color} />}
-                  selected={projectId === p.id && !sectionId}
+                <button
+                  type="button"
+                  className={`menu-item${parentOf(data, p) ? ' child' : ''}${projectId === p.id && !sectionId ? ' selected' : ''}`}
                   onClick={() => pick(p.id, null)}
                 >
-                  {p.name}
-                </MenuItem>
+                  <span className="menu-icon">
+                    <Dot color={p.color} />
+                  </span>
+                  <span className="menu-label">{p.name}</span>
+                </button>
               )}
               {sections
                 .filter((s) => showProject || match(s.name))
@@ -95,7 +98,7 @@ export function ProjectMenu({
                   <button
                     key={s.id}
                     type="button"
-                    className={`menu-item sub${sectionId === s.id ? ' selected' : ''}`}
+                    className={`menu-item sub${parentOf(data, p) ? ' child' : ''}${sectionId === s.id ? ' selected' : ''}`}
                     onClick={() => pick(p.id, s.id)}
                   >
                     <span className="menu-label">{s.name}</span>

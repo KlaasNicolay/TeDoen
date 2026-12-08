@@ -4,7 +4,7 @@ import {
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useState, type ReactNode } from 'react';
-import { describeRecurrence, formatDue, isOverdue, today } from '../lib/dates';
+import { describeRecurrence, formatDate, formatDue, isOverdue, today } from '../lib/dates';
 import { reorder, type Data } from '../lib/store';
 import { INBOX, colorHex, type Label, type Project, type Task } from '../lib/types';
 import { dragState, toggleTask, useUI } from '../lib/ui';
@@ -26,6 +26,16 @@ export function Check({ task, onToggle }: { task: Task; onToggle: () => void }) 
         <path d="m6.5 12.5 3.7 3.7 7.3-8.4" />
       </svg>
     </button>
+  );
+}
+
+export function DeadlineChip({ task }: { task: Task }) {
+  if (!task.deadline) return null;
+  const now = today();
+  return (
+    <span className={`chip deadline${!task.completedAt && task.deadline < now ? ' overdue' : ''}`}>
+      Deadline {formatDate(task.deadline, now).toLowerCase()}
+    </span>
   );
 }
 
@@ -83,9 +93,10 @@ export function TaskRow({ task, data, showProject }: RowProps) {
       <div className="task-body">
         <div className="task-content">{task.content}</div>
         {task.description && <div className="task-desc">{task.description}</div>}
-        {(task.due || children.length > 0 || labels.length > 0 || showProject) && (
+        {(task.due || task.deadline || children.length > 0 || labels.length > 0 || showProject) && (
           <div className="task-meta">
             <DueChip task={task} />
+            <DeadlineChip task={task} />
             {task.due?.recurrence && <span className="chip muted">{describeRecurrence(task.due.recurrence)}</span>}
             {children.length > 0 && (
               <span className="chip muted">

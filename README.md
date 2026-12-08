@@ -13,14 +13,14 @@ TeDoen is een web-app die je als gewone app installeert (een *PWA*). Hij werkt o
 ## Wat kan het
 
 - **Postvak In, Vandaag en Binnenkort** — snel iets noteren, zien wat vandaag moet en wat eraan komt.
-- **Projecten** met kleur, secties en een voortgangsbalk. Het overzicht *Projecten* laat per project zien hoe ver je bent en wat te laat is.
-- **Taken** met datum en tijd, prioriteit (P1–P3), labels, een beschrijving en subtaken.
-- **Herhalende taken**: elke dag, elke werkdag, elke maandag en donderdag, elke 2 weken, elke maand…
+- **Projecten** met kleur, secties en een voortgangsbalk; projecten kunnen onder een hoofdproject vallen. Het overzicht *Projecten* laat per project zien hoe ver je bent en wat te laat is.
+- **Taken** met datum en tijd, een losse deadline, prioriteit (P1–P3), labels, een beschrijving en subtaken.
+- **Herhalende taken**: elke dag, elke werkdag, elke maandag en donderdag, elke 2 weken, elke 15e, elke 1e donderdag van de maand…
 - **Snel toevoegen in gewoon Nederlands** (zie hieronder).
 - **Slepen** om de volgorde te wijzigen, **ongedaan maken** na afronden of verwijderen, **zoeken**, licht en donker thema.
 - **Synchronisatie** tussen apparaten zonder account of wachtwoord.
 - **Werkt offline**; wijzigingen worden verstuurd zodra je weer verbinding hebt.
-- **Reservekopie** downloaden en terugzetten als één bestand.
+- **Reservekopie** downloaden en terugzetten als één bestand, en een bestand **importeren** dat wordt toegevoegd aan wat je al hebt.
 
 ### Snel toevoegen
 
@@ -34,6 +34,8 @@ Typ de taak zoals je hem zou zeggen. TeDoen haalt datum, prioriteit, project en 
 | `Vuilnis buiten elke donderdag` | herhaalt elke donderdag |
 | `Stand-up elke werkdag om 9 uur` | herhaalt op werkdagen om 09:00 |
 | `Huur overmaken maandelijks 1 jan` | herhaalt elke maand, vanaf 1 januari |
+| `Potjes verdelen elke 25e` | herhaalt elke maand op de 25e |
+| `Foto's uitzoeken elke 1e donderdag` | herhaalt op de eerste donderdag van elke maand |
 | `Rapport afronden p1` | prioriteit 1 |
 | `Heg snoeien #Huis en tuin` | in het project *Huis en tuin* |
 | `Bellen met aannemer @bellen` | met het label *bellen* (wordt aangemaakt als het nog niet bestaat) |

@@ -108,6 +108,11 @@ export function markAllDirty() {
   setState({ ...state, dirty, cursor: 0 }, false);
 }
 
+/** Voegt items uit een bestand toe aan wat er al is. Items met een bekend id worden bijgewerkt. */
+export function importEntities(entities: Entity[]) {
+  write(entities.map((e) => ({ ...e, deleted: false })));
+}
+
 export function replaceAll(entities: Entity[]) {
   const map: Record<string, Entity> = {};
   const dirty: Record<string, true> = {};
@@ -152,6 +157,9 @@ function derive(entities: Record<string, Entity>): Data {
     else data.labels.push(e);
   }
   data.projects.sort(byOrder);
+  // Subprojecten direct na hun hoofdproject, zodat elke lijst vanzelf gegroepeerd is.
+  const top = data.projects.filter((p) => !parentOf(data, p));
+  data.projects = top.flatMap((p) => [p, ...data.projects.filter((c) => parentOf(data, c)?.id === p.id)]);
   data.sections.sort(byOrder);
   data.tasks.sort(byOrder);
   data.labels.sort(byOrder);
@@ -160,6 +168,12 @@ function derive(entities: Record<string, Entity>): Data {
     if (!t.completedAt) data.openCount[t.projectId] = (data.openCount[t.projectId] ?? 0) + 1;
   }
   return data;
+}
+
+/** Het hoofdproject van een project, als dat (nog) bestaat. */
+export function parentOf(data: Pick<Data, 'byId'>, project: Project): Project | null {
+  const parent = project.parentId ? (data.byId[project.parentId] as Project | undefined) : undefined;
+  return parent && parent.kind === 'project' && !parent.deleted && !parent.parentId ? parent : null;
 }
 
 export function useData(): Data {
@@ -303,7 +317,7 @@ export function reorder(ids: string[]) {
 
 // ── Projecten en secties ─────────────────────────────────────────────────────
 
-export function addProject(name: string, color: string, favorite = false): Project {
+export function addProject(name: string, color: string, favorite = false, parentId: string | null = null): Project {
   const projects = Object.values(state.entities).filter((e): e is Project => e.kind === 'project' && !e.deleted);
   const p: Project = {
     id: newId(),
@@ -315,6 +329,7 @@ export function addProject(name: string, color: string, favorite = false): Proje
     order: nextOrder(projects),
     favorite,
     archived: false,
+    parentId,
   };
   write([p]);
   return p;
