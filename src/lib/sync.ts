@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react';
 import { applyRemote, getState, markAllDirty, onLocalChange } from './store';
 import type { Entity } from './types';
 
@@ -21,14 +20,11 @@ function setStatus(patch: Partial<SyncStatus>) {
   listeners.forEach((l) => l());
 }
 
-export function useSyncStatus(): SyncStatus {
-  return useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    () => status,
-  );
+export const getSyncStatus = () => status;
+
+export function onSyncStatus(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
 }
 
 function readKey(): string | null {

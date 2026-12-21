@@ -1,31 +1,30 @@
-// Maakt de app-iconen (PNG): een wit rondje met een vinkje op zwart.
+// Maakt de app-iconen (PNG): een wit vinkje op een paars vlak.
 // Draaien met: NODE_PATH=$(npm root -g) node scripts/make-icons.mjs (vereist Playwright)
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const INK = '#111110';
+const PURPLE = '#692fc2';
+const check = (scale) => `
+  <g transform="translate(32 32) scale(${scale}) translate(-32 -32)">
+    <path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>`;
 
-// `r` is de straal van het rondje in een vlak van 120; kleiner houdt het binnen de veilige zone van Android.
-const mark = (r) => `
-  <circle cx="60" cy="60" r="${r}" fill="#fff"/>
-  <path d="M${60 - r * 0.42} ${60 + r * 0.04}l${r * 0.29} ${r * 0.29}L${60 + r * 0.42} ${60 - r * 0.3}"
-    fill="none" stroke="${INK}" stroke-width="${r * 0.2}" stroke-linecap="round" stroke-linejoin="round"/>`;
-
-// Volledig gevuld vlak: iOS en Android snijden zelf de hoeken af.
-const full = (r) => (size) => `
-<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120">
-  <rect width="120" height="120" fill="${INK}"/>${mark(r)}
+// Volledig gevuld vlak: iOS en Android snijden zelf de hoeken af. Een kleinere schaal houdt het
+// vinkje binnen de veilige zone van Android.
+const full = (scale) => (size) => `
+<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="${PURPLE}"/>${check(scale)}
 </svg>`;
 
 const rounded = (size) => `
-<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120">
-  <rect width="120" height="120" rx="27" fill="${INK}"/>${mark(34)}
+<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="${PURPLE}"/>${check(1)}
 </svg>`;
 
 const targets = [
-  ['public/apple-touch-icon.png', 180, full(34)],
-  ['public/icon-maskable-512.png', 512, full(27)],
+  ['public/apple-touch-icon.png', 180, full(0.95)],
+  ['public/icon-maskable-512.png', 512, full(0.7)],
   ['public/icon-192.png', 192, rounded],
   ['public/icon-512.png', 512, rounded],
 ];

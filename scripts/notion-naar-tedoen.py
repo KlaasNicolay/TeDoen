@@ -23,6 +23,9 @@ FOLDERS = {'Freelance': 'polder', 'Persoonlijk': 'kaas', 'Areas': 'delft'}
 OTHER_COLOR = 'oranje'
 LABEL_COLORS = ['oranje', 'zee', 'polder', 'heide', 'tulp', 'kaas', 'lei', 'mos']
 
+SHORT_DAYS = {'ma': 'maandag', 'di': 'dinsdag', 'wo': 'woensdag', 'do': 'donderdag', 'vr': 'vrijdag',
+              'za': 'zaterdag', 'zo': 'zondag'}
+
 # ── brongegevens ──
 tasks, projects = {}, {}
 for path in INPUTS:
@@ -64,42 +67,6 @@ def txt(s):
     for a, b in (('&lt;', '<'), ('&gt;', '>'), ('&quot;', '"'), ('&#39;', "'"), ('&amp;', '&')):
         s = s.replace(a, b)
     return s.strip()
-
-
-WD = {'zondag': 0, 'maandag': 1, 'dinsdag': 2, 'woensdag': 3, 'donderdag': 4, 'vrijdag': 5, 'zaterdag': 6,
-      'zo': 0, 'ma': 1, 'di': 2, 'wo': 3, 'do': 4, 'vr': 5, 'za': 6,
-      'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4, 'friday': 5, 'saturday': 6}
-UNIT = {'dag': 'day', 'dagen': 'day', 'day': 'day', 'days': 'day', 'week': 'week', 'weken': 'week', 'weeks': 'week',
-        'maand': 'month', 'maanden': 'month', 'month': 'month', 'months': 'month',
-        'jaar': 'year', 'jaren': 'year', 'year': 'year', 'years': 'year'}
-
-
-def recurrence(rep):
-    """Herhaling in gewone taal -> (regel, tijd). regel is None als de tekst niet te vertalen is."""
-    s = rep.lower().strip()
-    time = None
-    m = re.search(r'\bom\s+(\d{1,2})[:.](\d{2})', s)
-    if m:
-        time = f'{int(m.group(1)):02d}:{m.group(2)}'
-        s = (s[:m.start()] + s[m.end():]).strip()
-    s = re.sub(r'^(elke|elk|iedere|ieder|every)\s+', '', s)
-    s = re.sub(r'^volgende?\s+', '', s).strip()
-    if s in ('werkdag', 'weekday'):
-        return {'every': 1, 'unit': 'week', 'weekdays': [1, 2, 3, 4, 5]}, time
-    m = re.fullmatch(r'([1-5])e (\w+)', s)
-    if m and m.group(2) in WD:
-        return {'every': 1, 'unit': 'month', 'nth': {'n': int(m.group(1)), 'weekday': WD[m.group(2)]}}, time
-    if re.fullmatch(r'\d{1,2}e', s):
-        return {'every': 1, 'unit': 'month'}, time
-    if s in WD:
-        return {'every': 1, 'unit': 'week', 'weekdays': [WD[s]]}, time
-    m = re.fullmatch(r'(?:(\d+) )?(\w+)', s)
-    if m and m.group(2) in UNIT:
-        return {'every': int(m.group(1) or 1), 'unit': UNIT[m.group(2)]}, time
-    one = {'dagelijks': 'day', 'wekelijks': 'week', 'maandelijks': 'month', 'jaarlijks': 'year'}
-    if s in one:
-        return {'every': 1, 'unit': one[s]}, time
-    return None, time
 
 
 def split_date(start, is_dt):
@@ -165,7 +132,6 @@ for i, label in enumerate(label_names):
 
 # ── taken ──
 open_ids = {'n-' + pid(r['url']) for r in tasks.values() if r.get('Klaar') != '__YES__'}
-unparsed = []
 for i, r in enumerate(tasks.values()):
     if r.get('Klaar') == '__YES__':
         notes['al afgerond, overgeslagen'] += 1
@@ -197,16 +163,14 @@ for i, r in enumerate(tasks.values()):
         if time:
             due['time'] = time
     if rep:
-        rule, rep_time = recurrence(rep)
-        if rule and due:
-            due['recurrence'] = rule
-            if rep_time and 'time' not in due:
-                due['time'] = rep_time
-            notes['met herhaling'] += 1
-        else:
-            # Niets weggooien: wat niet te vertalen is, blijft leesbaar in de beschrijving staan.
-            unparsed.append((txt(r.get('Taak')), rep, 'geen datum' if rule else 'niet te vertalen'))
-            description = (description + '\n\n' if description else '') + f'Herhaling: {rep}'
+        # De zin gaat mee zoals hij is: de app rekent er zelf mee. Alleen twee schrijfwijzen uit Todoist
+        # die de app niet kent worden rechtgezet ("elke volgende ma" -> "elke maandag").
+        rep = re.sub(r'\bvolgende?\s+', '', rep.lower())
+        rep = re.sub(r'\b(ma|di|wo|do|vr|za|zo)$', lambda m: SHORT_DAYS[m.group(1)], rep)
+        notes['met herhaling'] += 1
+        m = re.search(r'\bom\s+(\d{1,2})[:.](\d{2})', rep)
+        if m and due and 'time' not in due:
+            due['time'] = f'{int(m.group(1)):02d}:{m.group(2)}'
     pr = re.sub(r'\D', '', str(r.get('Prioriteit') or ''))
     deadline, _ = split_date(r.get('date:Deadline:start'), 0)
     if deadline:
@@ -216,7 +180,7 @@ for i, r in enumerate(tasks.values()):
                      'order': number(r.get('Volgorde'), 1000 + i),
                      'priority': int(pr) if pr in ('1', '2', '3', '4') else 4, 'due': due,
                      'labels': [label_id[x] for x in arr(r.get('Labels'))], 'completedAt': None,
-                     'createdAt': now_ms, 'deadline': deadline})
+                     'createdAt': now_ms, 'deadline': deadline, 'rep': rep.lower()})
 
 json.dump({'app': 'tedoen', 'version': 1, 'source': 'Notion',
            'exportedAt': datetime.datetime.now().isoformat(timespec='seconds'), 'entities': entities},
@@ -224,4 +188,3 @@ json.dump({'app': 'tedoen', 'version': 1, 'source': 'Notion',
 print('bron: taken', len(tasks), 'projecten', len(projects))
 print('bestand:', dict(collections.Counter(e['kind'] for e in entities)))
 print(dict(notes))
-print('niet vertaald:', unparsed)

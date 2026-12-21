@@ -11,9 +11,11 @@ repository heeft een eigen opslag en ziet die nieuwe taken dus niet. Op 8 decemb
 
 **Wat er al ligt**
 
+- De app gebruikt sinds versie 3 dezelfde interface als het artifact; alleen de opslaglaag verschilt
+  (`src/lib/adapter.ts` hier, `NotionStore` daar). Het takenformaat aan weerszijden is dus gelijk.
 - `scripts/notion-naar-tedoen.py` zet een Notion-export om naar een importbestand, inclusief mappen, secties,
   subtaken, deadlines, labels en herhalingen.
-- Instellingen → *Importeer bestand* voegt zo'n bestand toe aan wat er al staat.
+- *Synchronisatie → Importeer bestand* voegt zo'n bestand toe aan wat er al staat.
 - De id's zijn afgeleid van de Notion-pagina (`n-<pagina-id>`), dus opnieuw importeren werkt bij in plaats van
   te verdubbelen.
 - De server heeft een sync-API (`worker/index.ts`) die records per sleutel opslaat; de nieuwste wijziging wint.
@@ -43,8 +45,10 @@ een taak toevoegen, omdat elke richting dat nodig heeft.
 
 ## 2. Kleinere punten
 
-- Nog niet getest in Safari en op een echte iPhone; slepen met de vinger is daar ook ongetest.
-- Slepen werkt alleen binnen één lijst, niet tussen secties of projecten.
+- Nog niet getest in Safari en op een echte iPhone; slepen is daar ook ongetest.
+- Chat met je taken werkt alleen binnen Claude. Hier zou het een eigen koppeling met een taalmodel vragen.
+- Secties hernoemen en verwijderen.
+- Afgeronde taken terugzien.
 - Geen herinneringen of meldingen.
 - De taken staan leesbaar op de server. Versleuteling op het apparaat kan worden toegevoegd.
 - De hoofdbranch van de repository heet nog `claude/epic-wright-rodo44`; Cloudflare zet vanaf die branch online.

@@ -63,6 +63,18 @@ export interface Task extends Base {
   createdAt: number;
   /** Uiterste datum (YYYY-MM-DD), los van de datum waarop je eraan wilt werken. */
   deadline?: string | null;
+  /**
+   * Herhaling als Nederlandse zin, bijvoorbeeld "elke maandag". Dit is de vorm waarmee de interface werkt.
+   * Oudere taken hebben in plaats hiervan `due.recurrence`; de opslaglaag vertaalt die bij het lezen.
+   */
+  rep?: string;
+  comments?: Comment[];
+}
+
+export interface Comment {
+  text: string;
+  /** Tijdstip in milliseconden. */
+  at: number;
 }
 
 export interface Label extends Base {

@@ -1,62 +1,62 @@
 # TeDoen
 
-Een strakke, rustige takenlijst voor iPhone en MacBook waarmee je je projecten bijhoudt. Geïnspireerd op Todoist, maar helemaal van jou: je gegevens staan op je eigen apparaten en je eigen server.
+Een takenapp in GTD-stijl voor iPhone en MacBook die eruitziet en werkt als Todoist. Je gegevens staan op je eigen apparaten en je eigen server.
 
 TeDoen is een web-app die je als gewone app installeert (een *PWA*). Hij werkt ook zonder internet en houdt je apparaten onderling gelijk.
 
 | MacBook | iPhone |
 | --- | --- |
-| ![Vandaag op de MacBook](docs/vandaag.jpg) | <img src="docs/iphone-vandaag.jpg" alt="Vandaag op de iPhone" width="260"> |
+| ![Vandaag op de MacBook](docs/vandaag.jpg) | <img src="docs/iphone.jpg" alt="Vandaag op de iPhone" width="260"> |
 
-![Het projectenoverzicht](docs/projecten.jpg)
+![Een project als bord](docs/bord.jpg)
 
-## Wat kan het
+## Waar de interface vandaan komt
 
-- **Inbox, Vandaag en Binnenkort** — snel iets noteren, zien wat vandaag moet en wat eraan komt.
-- **Projecten** met kleur, secties en een voortgangsbalk; projecten kunnen onder een hoofdproject vallen. Het overzicht *Projecten* laat per project zien hoe ver je bent en wat te laat is.
-- **Taken** met datum en tijd, een losse deadline, prioriteit (P1–P3), labels, een beschrijving en subtaken.
-- **Herhalende taken**: elke dag, elke werkdag, elke maandag en donderdag, elke 2 weken, elke 15e, elke 1e donderdag van de maand…
-- **Snel toevoegen in gewoon Nederlands** (zie hieronder).
-- **Slepen** om de volgorde te wijzigen, **ongedaan maken** na afronden of verwijderen, **zoeken**, licht en donker thema.
-- **Synchronisatie** tussen apparaten zonder account of wachtwoord.
-- **Werkt offline**; wijzigingen worden verstuurd zodra je weer verbinding hebt.
-- **Reservekopie** downloaden en terugzetten als één bestand, en een bestand **importeren** dat wordt toegevoegd aan wat je al hebt.
+De interface is overgenomen uit het TeDoen-artifact in Claude, dat op Notion draaide. De pagina kent alleen een vast takenformaat en een vaste set functies; alles wat met de database praat zit in één opslaglaag. Voor deze app is alleen die opslaglaag opnieuw geschreven.
 
-### Snel toevoegen
+| Onderdeel | Bestand | Herkomst |
+| --- | --- | --- |
+| Hulpfuncties, herhaling, snel typen | `src/ui/core.js` | Artifact, ongewijzigd |
+| Weergaven, zijbalk, taakvenster, bord | `src/ui/app.js` | Artifact; afwijkingen zijn gemarkeerd met `TeDoen:` |
+| Vormgeving | `src/styles.css` | Artifact, met een blok toevoegingen onderaan |
+| Opslaglaag | `src/lib/adapter.ts` | Nieuw |
+| Opslag op het apparaat en synchronisatie | `src/lib/store.ts`, `src/lib/sync.ts` | Nieuw |
+| Server | `worker/index.ts` | Nieuw |
 
-Typ de taak zoals je hem zou zeggen. TeDoen haalt datum, prioriteit, project en labels er zelf uit.
+Wat er is toegevoegd, omdat je dat in het artifact in Notion zelf deed: een project aanmaken en verwijderen, een taak verwijderen, en een venster *Synchronisatie* met koppelen en reservekopie.
 
-| Je typt | TeDoen begrijpt |
+## Weergaven
+
+| Weergave | Toont |
 | --- | --- |
-| `Offerte sturen morgen` | datum: morgen |
-| `Overleg vrijdag 9:30` of `… om 14 uur` | datum en tijd |
-| `Tandarts 24 dec`, `15-1`, `over 3 dagen`, `volgende week` | kalenderdatum |
-| `Vuilnis buiten elke donderdag` | herhaalt elke donderdag |
-| `Stand-up elke werkdag om 9 uur` | herhaalt op werkdagen om 09:00 |
-| `Huur overmaken maandelijks 1 jan` | herhaalt elke maand, vanaf 1 januari |
-| `Potjes verdelen elke 25e` | herhaalt elke maand op de 25e |
-| `Foto's uitzoeken elke 1e donderdag` | herhaalt op de eerste donderdag van elke maand |
-| `Rapport afronden p1` | prioriteit 1 |
-| `Heg snoeien #Huis en tuin` | in het project *Huis en tuin* |
-| `Bellen met aannemer @bellen` | met het label *bellen* (wordt aangemaakt als het nog niet bestaat) |
+| Inbox | Taken zonder project. Slepen naar een project verwerkt ze |
+| Vandaag | Te laat en vandaag, te filteren per project |
+| Aankomend | Te laat, dan 14 dagen per dag, dan Later; met een weekstrook bovenaan |
+| Wachten op | Label `WAITING_FOR` of *Wachten op*, of een naam die begint met "Wachten op" |
+| Geen datum | Taken met project maar zonder datum |
+| Prioriteit 1 | Alle P1-taken |
+| Labels | Per label een weergave |
+| Projecten | Per project, met secties en subtaken; mijlpalen (label `DEADLINE`) apart |
+| Zoeken | Taken en projecten op titel, notities, label of project |
 
-Herkent TeDoen iets wat je niet bedoelde (bijvoorbeeld "morgen" in "Goede morgen kaart")? Klik dan op het kruisje bij dat onderdeel onder het invoerveld.
+Elke weergave heeft een lijst en een bord. Projecten staan in een boom en zijn te verslepen; de kleur volgt de map (Freelance oranje, Areas blauw, de rest groen).
 
-### Sneltoetsen (MacBook)
+## Snel typen
 
-`Q` taak toevoegen · `/` zoeken · `G` dan `V` Vandaag · `G` `I` Inbox · `G` `B` Binnenkort · `G` `P` Projecten · `Esc` sluiten
+Alles wat je in de taaknaam typt wordt herkend, gekleurd en bij opslaan uit de naam gehaald.
 
-## Huisstijl
+| Je typt | Wordt |
+| --- | --- |
+| `vandaag`, `morgen`, `overmorgen`, `vrijdag`, `volgende week` | Datum |
+| `3 december`, `3 dec 2027`, `3-12`, `15-1-2027` | Die datum, volgend jaar als hij voorbij is |
+| `om 14:00` | Tijd |
+| `elke week`, `elke 2 weken`, `elke maandag`, `elke 1e`, `elke 1e zaterdag`, `elke 3 maanden`, `laatste dag`, `elk jaar` | Herhaling |
+| `p1` t/m `p4` | Prioriteit |
+| `#project` | Project |
+| `@label` | Label |
+| `@wachten op Jan mail sturen` | Label *Wachten op*, naam "Wachten op Jan: mail sturen" |
 
-Rustig en strak: de lijst staat centraal, de rest doet een stap terug.
-
-- **Zwart op wit.** Eén accent, en dat is zwart. Het donkere thema is het omgekeerde.
-- **Kleur betekent iets.** Alleen prioriteit, "te laat" en de kleur van een project hebben kleur.
-- **Eén lettertype.** Instrument Sans, in een paar gewichten.
-- **Het rondje.** Het vinkje is een rondje dat volloopt; hetzelfde rondje is het beeldmerk en het app-icoon.
-- **Korte teksten.** "Afgerond." Geen uitroeptekens.
-
-Kleuren en maten staan bovenaan `src/styles.css`.
+Toets `q` opent het toevoegvenster, `/` zet de cursor in het zoekveld.
 
 ## Online zetten
 
@@ -65,23 +65,9 @@ TeDoen draait op [Cloudflare Workers](https://workers.cloudflare.com); het grati
 1. Ga in het Cloudflare-dashboard naar **Workers & Pages** en kies **Create application**.
 2. Kies **GitHub**, geef toegang tot deze repository en selecteer hem.
 3. Laat de projectnaam op `tedoen` staan (die moet gelijk zijn aan de naam in `wrangler.jsonc`) en laat het build- en deploy-commando zoals ze zijn.
-4. Kies **Save and Deploy**. Na een paar minuten staat de app op een adres als `https://tedoen.<jouw-naam>.workers.dev`.
+4. Kies **Save and Deploy**.
 
 Daarna wordt elke wijziging in de repository automatisch online gezet.
-
-Liever vanaf je eigen computer? Dat kan ook:
-
-```bash
-npm install
-```
-
-```bash
-npx wrangler login
-```
-
-```bash
-npm run deploy
-```
 
 ## Installeren als app
 
@@ -90,33 +76,20 @@ npm run deploy
 
 ## Synchroniseren
 
-1. Open op je eerste apparaat **Instellingen → Zet synchronisatie aan**.
-2. Kies **Koppel een ander apparaat**. Je krijgt een code van acht tekens die tien minuten geldig is.
-3. Open TeDoen op het andere apparaat, ga naar **Instellingen** en vul de code in bij *Tweede apparaat*.
+Onderaan de zijbalk staat **Synchronisatie**.
 
-Wat er al op beide apparaten stond, wordt samengevoegd.
+1. Kies op je eerste apparaat **Zet synchronisatie aan**.
+2. Kies **Toon koppelcode**. Je krijgt een code van acht tekens die tien minuten geldig is.
+3. Open op het andere apparaat **Synchronisatie** en vul de code in bij *Tweede apparaat*.
 
-Onder *Sleutel en afmelden* vind je de volledige synchronisatiesleutel. Bewaar die op een veilige plek (bijvoorbeeld in je wachtwoordmanager): daarmee kun je altijd weer bij je gegevens, ook op een nieuw apparaat. Wie de sleutel heeft, kan je taken lezen en wijzigen, dus deel hem met niemand.
+In hetzelfde venster staat de volledige sleutel. Bewaar die op een veilige plek: daarmee kun je altijd weer bij je gegevens. Wie de sleutel heeft, kan je taken lezen en wijzigen.
 
-> Let op: op de iPhone hebben Safari en de app op je beginscherm elk hun eigen opslag. Koppel dus in de app zelf, nadat je hem op je beginscherm hebt gezet.
+Er zijn geen accounts. De server bewaart de gegevens per sleutel in een eigen database (een Durable Object met SQLite). Elk project, elke sectie, taak en elk label is een los record met een tijdstempel; bij een botsing wint de laatste wijziging van dat record. Omdat het adres openbaar is, kan de server maximaal 10 sleutels aanmaken (`MAX_ACCOUNTS` in `wrangler.jsonc`).
 
-## Hoe het in elkaar zit
+## Gegevens overzetten
 
-| Onderdeel | Waar |
-| --- | --- |
-| De app (React + TypeScript, gebouwd met Vite) | `src/` |
-| Datums, herhalingen en het begrijpen van getypte taken | `src/lib/dates.ts`, `src/lib/parse.ts` |
-| Opslag op het apparaat (IndexedDB) en alle bewerkingen | `src/lib/store.ts` |
-| Synchronisatie vanuit de app | `src/lib/sync.ts` |
-| Server: levert de app uit en bewaart de gesynchroniseerde gegevens | `worker/index.ts` |
-
-**Opslag.** Alles staat eerst op het apparaat zelf, daardoor werkt de app direct en ook offline.
-
-**Synchronisatie.** Elk project, elke sectie, taak en elk label is een los record met een tijdstempel. Apparaten sturen hun wijzigingen naar de server en halen op wat er sinds de vorige keer is veranderd; bij een botsing wint de laatste wijziging van dat record. Verwijderen gebeurt met een markering, zodat andere apparaten de verwijdering ook zien.
-
-**Server.** Er zijn geen accounts. Het eerste apparaat maakt een lange willekeurige sleutel; de server bewaart de gegevens per sleutel in een eigen database (een Durable Object met SQLite). Een koppelcode is een tijdelijke, eenmalige manier om die sleutel naar een tweede apparaat te brengen.
-
-Omdat het adres openbaar is, kan de server maximaal 10 sleutels aanmaken (instelbaar met `MAX_ACCOUNTS` in `wrangler.jsonc`). Elke keer dat je via *Zet synchronisatie aan* opnieuw begint, kost dat er één; een apparaat koppelen met een code of sleutel niet.
+- **Reservekopie**: in het venster *Synchronisatie* download je alles als één bestand, importeer je een bestand (voegt toe) of zet je een kopie terug (vervangt alles).
+- **Uit Notion**: `scripts/notion-naar-tedoen.py` zet een export van de Notion-databases "Taken" en "Projecten" om naar een importbestand. Opnieuw importeren werkt bestaande taken bij in plaats van ze te verdubbelen.
 
 ## Ontwikkelen
 
@@ -128,12 +101,6 @@ De hele app inclusief synchronisatie lokaal draaien op http://localhost:8787:
 
 ```bash
 npm run preview
-```
-
-Alleen de interface, met direct verversen bij wijzigingen (synchronisatie werkt als `npm run preview` ernaast draait):
-
-```bash
-npm run dev
 ```
 
 Tests en typecontrole:
@@ -148,6 +115,8 @@ npm run build
 
 ## Bekende beperkingen
 
-- Slepen werkt binnen één lijst; een taak naar een andere sectie of een ander project verplaatsen doe je via het taakvenster.
-- Er zijn geen herinneringen of meldingen.
-- Bij gelijktijdige wijzigingen aan dezelfde taak op twee apparaten blijft de laatste wijziging over, niet een samenvoeging van beide.
+- **Chat met je taken** uit het artifact werkt alleen binnen Claude en is hier niet beschikbaar.
+- Secties hernoemen en verwijderen kan nog niet, net als in het artifact.
+- Afgeronde taken zijn niet terug te zien; alleen direct ongedaan te maken.
+- Slepen gebruikt de sleepfunctie van de browser. Op de iPhone is dat niet getest.
+- Bij gelijktijdige wijzigingen aan dezelfde taak op twee apparaten blijft de laatste wijziging over.
