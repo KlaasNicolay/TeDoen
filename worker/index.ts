@@ -1,11 +1,15 @@
 /**
- * TeDoen-server: levert de app uit en bewaart de gesynchroniseerde gegevens.
+ * TeDoen-server: levert de app uit en geeft verzoeken door aan de Notion-API (zie notion.ts).
+ *
+ * De rest van dit bestand is de vroegere eigen synchronisatie. De app gebruikt die sinds versie 4
+ * niet meer (de taken staan in Notion); het staat er nog zodat de oude gegevens blijven bestaan.
  *
  * Er zijn geen accounts met wachtwoorden. Een apparaat maakt een lange, willekeurige
  * synchronisatiesleutel aan; wie de sleutel heeft, kan bij de gegevens. Elk "account"
  * is een eigen Durable Object met een SQLite-database.
  */
 import { DurableObject } from 'cloudflare:workers';
+import { notionProxy } from './notion';
 
 export interface Env {
   ASSETS: Fetcher;
@@ -58,6 +62,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (url.pathname.startsWith('/api/notion/')) return notionProxy(req);
     if (req.method !== 'POST') return fail(405, 'method');
 
     const registry = env.REGISTRY.get(env.REGISTRY.idFromName('registry'));

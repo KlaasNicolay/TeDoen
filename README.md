@@ -1,8 +1,8 @@
 # TeDoen
 
-Een takenapp in GTD-stijl voor iPhone en MacBook die eruitziet en werkt als Todoist. Je gegevens staan op je eigen apparaten en je eigen server.
+Een takenapp in GTD-stijl voor iPhone en MacBook die eruitziet en werkt als Todoist. De taken staan in je eigen Notion.
 
-TeDoen is een web-app die je als gewone app installeert (een *PWA*). Hij werkt ook zonder internet en houdt je apparaten onderling gelijk.
+TeDoen is een web-app die je als gewone app installeert (een *PWA*). Hij leest en schrijft in dezelfde twee Notion-databases (taken en projecten) als het TeDoen-artifact in Claude, dus app, artifact en alles wat verder in Notion schrijft tonen dezelfde taken.
 
 | MacBook | iPhone |
 | --- | --- |
@@ -12,18 +12,18 @@ TeDoen is een web-app die je als gewone app installeert (een *PWA*). Hij werkt o
 
 ## Waar de interface vandaan komt
 
-De interface is overgenomen uit het TeDoen-artifact in Claude, dat op Notion draaide. De pagina kent alleen een vast takenformaat en een vaste set functies; alles wat met de database praat zit in één opslaglaag. Voor deze app is alleen die opslaglaag opnieuw geschreven.
+De interface is overgenomen uit het TeDoen-artifact in Claude. De pagina kent alleen een vast takenformaat en een vaste set functies; alles wat met Notion praat zit in één opslaglaag. Het artifact bereikt Notion via de koppeling in Claude; deze app doet dat via de Notion-API.
 
 | Onderdeel | Bestand | Herkomst |
 | --- | --- | --- |
 | Hulpfuncties, herhaling, snel typen | `src/ui/core.js` | Artifact, ongewijzigd |
 | Weergaven, zijbalk, taakvenster, bord | `src/ui/app.js` | Artifact; afwijkingen zijn gemarkeerd met `TeDoen:` |
 | Vormgeving | `src/styles.css` | Artifact, met een blok toevoegingen onderaan |
-| Opslaglaag | `src/lib/adapter.ts` | Nieuw |
-| Opslag op het apparaat en synchronisatie | `src/lib/store.ts`, `src/lib/sync.ts` | Nieuw |
+| Opslaglaag (Notion) | `src/lib/notion.ts` | Nieuw |
+| Doorgeefluik naar de Notion-API | `worker/notion.ts` | Nieuw |
 | Server | `worker/index.ts` | Nieuw |
 
-Wat er is toegevoegd, omdat je dat in het artifact in Notion zelf deed: een project aanmaken en verwijderen, een taak verwijderen, en een venster *Synchronisatie* met koppelen en reservekopie.
+Wat er is toegevoegd: een project aanmaken en verwijderen, een taak verwijderen, en een venster *Notion* om een apparaat te verbinden.
 
 ## Weergaven
 
@@ -74,22 +74,34 @@ Daarna wordt elke wijziging in de repository automatisch online gezet.
 - **iPhone**: open het adres in Safari, tik op *Deel* en kies **Zet op beginscherm**.
 - **MacBook**: in Safari via *Archief → Voeg toe aan Dock*; in Chrome via het installeer-icoon in de adresbalk.
 
-## Synchroniseren
+## Verbinden met Notion
 
-Onderaan de zijbalk staat **Synchronisatie**.
+Dit doe je één keer per apparaat. Onderaan de zijbalk staat **Notion**.
 
-1. Kies op je eerste apparaat **Zet synchronisatie aan**.
-2. Kies **Toon koppelcode**. Je krijgt een code van acht tekens die tien minuten geldig is.
-3. Open op het andere apparaat **Synchronisatie** en vul de code in bij *Tweede apparaat*.
+1. Ga naar [notion.so/profile/integrations](https://www.notion.so/profile/integrations) en maak een nieuwe interne integratie met de naam TeDoen.
+2. Zet bij de mogelijkheden (*capabilities*) aan: inhoud lezen, bijwerken en invoegen, en opmerkingen lezen en invoegen.
+3. Open in Notion de database met je taken, kies rechtsboven de drie puntjes, dan **Verbindingen**, en voeg TeDoen toe. Doe hetzelfde bij de database met je projecten.
+4. Kopieer het geheim (*secret*) van de integratie en plak het in de app.
 
-In hetzelfde venster staat de volledige sleutel. Bewaar die op een veilige plek: daarmee kun je altijd weer bij je gegevens. Wie de sleutel heeft, kan je taken lezen en wijzigen.
+Op je tweede apparaat plak je dezelfde sleutel; in het venster *Notion* van een verbonden apparaat kun je hem tonen en kopiëren.
 
-Er zijn geen accounts. De server bewaart de gegevens per sleutel in een eigen database (een Durable Object met SQLite). Elk project, elke sectie, taak en elk label is een los record met een tijdstempel; bij een botsing wint de laatste wijziging van dat record. Omdat het adres openbaar is, kan de server maximaal 10 sleutels aanmaken (`MAX_ACCOUNTS` in `wrangler.jsonc`).
+**Hoe het werkt**
 
-## Gegevens overzetten
+- De app vindt de twee databases zelf, aan hun kolommen. Er staan geen Notion-adressen in de code.
+- De sleutel staat alleen op je apparaten. Een webpagina mag de Notion-API niet rechtstreeks aanroepen, dus verzoeken lopen via `/api/notion` op de eigen server. Die bewaart niets, laat alleen de handelingen toe die de app nodig heeft, en alleen vanaf de app zelf.
+- Wie de sleutel heeft, kan bij deze twee databases. Deel hem met niemand. Intrekken doe je in Notion bij de integratie.
+- De app ververst elke minuut en zodra hij weer naar voren komt. Bij het openen zie je eerst de laatst geladen stand en daarna de verse.
+- Zonder internet zie je de laatst geladen lijst. Wijzigen kan dan niet.
+- Verwijderen zet een taak of project in de prullenbak van Notion. Daar is het terug te zetten.
 
-- **Reservekopie**: in het venster *Synchronisatie* download je alles als één bestand, importeer je een bestand (voegt toe) of zet je een kopie terug (vervangt alles).
-- **Uit Notion**: `scripts/notion-naar-tedoen.py` zet een export van de Notion-databases "Taken" en "Projecten" om naar een importbestand. Opnieuw importeren werkt bestaande taken bij in plaats van ze te verdubbelen.
+**Kolommen in Notion**
+
+| Database | Kolommen |
+| --- | --- |
+| Taken | Taak, Beschrijving, Datum, Herhaling, Prioriteit (P1 t/m P4), Project, Sectie, Hoofdtaak, Labels, Deadline, Klaar, Afgerond op |
+| Projecten | Naam, Map (Freelance, Persoonlijk, Areas), Volgorde, Secties (door komma's gescheiden), Gearchiveerd |
+
+De mappen zijn de keuzelijst *Map*; in de app verschijnen ze als bovenliggend project. Een herhaling is een zin in de kolom *Herhaling*; bij afvinken schuift de app de datum door.
 
 ## Ontwikkelen
 
@@ -97,7 +109,7 @@ Er zijn geen accounts. De server bewaart de gegevens per sleutel in een eigen da
 npm install
 ```
 
-De hele app inclusief synchronisatie lokaal draaien op http://localhost:8787:
+De hele app lokaal draaien op http://localhost:8787:
 
 ```bash
 npm run preview
@@ -119,4 +131,7 @@ npm run build
 - Secties hernoemen en verwijderen kan nog niet, net als in het artifact.
 - Afgeronde taken zijn niet terug te zien; alleen direct ongedaan te maken.
 - Slepen gebruikt de sleepfunctie van de browser. Op de iPhone is dat niet getest.
-- Bij gelijktijdige wijzigingen aan dezelfde taak op twee apparaten blijft de laatste wijziging over.
+- Bij gelijktijdige wijzigingen aan hetzelfde veld van een taak blijft de laatste wijziging over.
+- Opmaak en links in een omschrijving worden bij bewerken in de app platte tekst.
+- Projecten kunnen alleen direct in een map staan, niet onder een ander project.
+- De schermafbeeldingen hierboven zijn van voor de overstap op Notion; de app ziet er hetzelfde uit.

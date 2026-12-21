@@ -1,15 +1,13 @@
 /*
  * De interface van TeDoen, overgenomen uit het artifact in Claude. De pagina kent alleen het
- * vaste takenformaat en de functies van `Store`; die opslaglaag staat in ../lib/adapter.ts.
+ * vaste takenformaat en de functies van `Store`; die opslaglaag staat in ../lib/notion.ts en
+ * leest en schrijft in Notion, in dezelfde databases als het artifact.
  *
  * Afwijkingen van het artifact zijn gemarkeerd met "TeDoen:". Het gaat om de naam, de mapkleuren,
- * en om wat je in het artifact in de database zelf deed (project aanmaken en verwijderen, taak
- * verwijderen) plus de instellingen voor synchronisatie en reservekopie onderaan dit bestand.
+ * project aanmaken en verwijderen, taak verwijderen, en de verbinding met Notion onderaan dit bestand.
  */
 import {DAYS, MONTHS, MON, WAIT, BUSY, $, h, pad, iso, fromIso, addDays, today, nextWeekday, nextMonday, shortDate, dayDiff, dueInfo, slug, lkey, isWaitLabel, isBusyLabel, isDeadlineLabel, Repeat, parseQuick} from "./core.js";
-import {makeStore} from "../lib/adapter";
-import {flush, getState, importEntities, replaceAll} from "../lib/store";
-import {createPairCode, disableSync, enableSync, getSyncKey, getSyncStatus, joinWithCode, joinWithKey, onSyncStatus, syncNow} from "../lib/sync";
+import {makeStore, oldBackup} from "../lib/notion";
 
 var Store=makeStore(Repeat);
 /* ================= app ================= */
@@ -40,7 +38,8 @@ function taskById(id){for(var i=0;i<S.tasks.length;i++)if(S.tasks[i].id===id)ret
 function projById(id){for(var i=0;i<S.projects.length;i++)if(S.projects[i].id===id)return S.projects[i];return null;}
 function kidsOf(t){return S.tasks.filter(function(x){return x.parent===t.id;});}
 function projKids(p){return S.projects.filter(function(x){return x.parent===p.id;});}
-function isFolder(p){return projKids(p).length>0;}
+function isMap(p){return String(p.id).indexOf("map:")===0;} /* TeDoen: een map uit Notion, ook als hij leeg is */
+function isFolder(p){return isMap(p)||projKids(p).length>0;}
 function rootOf(p){var x=p,n=0;while(x&&x.parent&&n++<20){var y=projById(x.parent);if(!y)break;x=y;}return x;}
 function projColor(p){var r=rootOf(p),k=lkey(r?r.name:"");return k==="freelance"?"var(--p2)":k==="areas"?"var(--p3)":"var(--today)" /* TeDoen: Freelance oranje, Areas blauw, de rest groen */;}
 function isUnder(p,ancestorId){var x=p,n=0;while(x&&x.parent&&n++<20){if(x.parent===ancestorId)return true;x=projById(x.parent);}return false;}
@@ -121,14 +120,14 @@ function complete(t,rowEl){
     }).catch(function(e){t.due=prev.due;t.time=prev.time;render();fail(e);});
     return;
   }
-  var group=[t].concat(kidsOf(t));
-  setTimeout(function(){S.tasks=S.tasks.filter(function(x){return group.indexOf(x)<0;});render();},180);
+  var group=[t].concat(kidsOf(t)),failed=false; /* TeDoen: zonder verbinding mislukt het direct; dan niet alsnog weghalen */
+  setTimeout(function(){if(failed)return;S.tasks=S.tasks.filter(function(x){return group.indexOf(x)<0;});render();},180);
   Promise.all(group.map(function(x){return Store.complete(x);})).then(function(){
     toast(group.length>1?"Taak en "+(group.length-1)+" subtaken afgerond":"Taak afgerond","Ongedaan maken",function(){
       group.forEach(function(x){if(S.tasks.indexOf(x)<0)S.tasks.push(x);});render();
       Promise.all(group.map(function(x){return Store.reopen(x);})).catch(fail);
     });
-  }).catch(function(e){group.forEach(function(x){if(S.tasks.indexOf(x)<0)S.tasks.push(x);});render();fail(e);});
+  }).catch(function(e){failed=true;group.forEach(function(x){if(S.tasks.indexOf(x)<0)S.tasks.push(x);});render();fail(e);});
 }
 /* v: velden die moeten wijzigen. Past lokaal toe en schrijft weg. */
 function saveTask(t,v,msg){
@@ -792,10 +791,10 @@ function renderSide(){
     S.allProjects?"Verberg projecten zonder open taken":"Toon ook "+hidden+(hidden===1?" project":" projecten")+" zonder open taken"));
   var names={auto:"Thema: auto",light:"Thema: licht",dark:"Thema: donker"};
   side.appendChild(h("div",{class:"foot"},
-    h("span",{class:"when"},syncLine() /* TeDoen: stand van de synchronisatie in plaats van de verversingstijd */),
+    h("span",{class:"when"},statusLine() /* TeDoen: ook zichtbaar als je offline een bewaarde stand ziet */),
     h("button",{type:"button",onclick:function(){setTheme(S.theme==="auto"?"light":S.theme==="light"?"dark":"auto");renderSide();}},names[S.theme]),
     S.canInstall?h("button",{type:"button",onclick:function(){S.desktop.install.request().catch(function(){});}},"Installeer als app"):null,
-    S.ready?h("button",{type:"button",onclick:openSettings},"Synchronisatie"):null));
+    h("button",{type:"button",onclick:openSettings},"Notion")));
 }
 function renderMain(){
   var col=$("col");col.textContent="";
@@ -808,7 +807,7 @@ function renderMain(){
       h("button",{type:"button",class:board?"":"on","aria-pressed":board?"false":"true",onclick:function(){setBoard(V.id,false);}},"☰ Lijst"),
       h("button",{type:"button",class:board?"on":"","aria-pressed":board?"true":"false",onclick:function(){setBoard(V.id,true);}},"▦ Bord")):null));
   if(S.loading){col.appendChild(h("p",{class:"sub"},"Taken ophalen.."));return;}
-  if(!S.ready){col.appendChild(h("div",{class:"panel"},h("b",null,"Koppeling met "+Store.dbName+" niet beschikbaar"),"Deze pagina haalt je taken live uit "+Store.dbName+". Open hem in Claude en sta de koppeling toe."));return;}
+  if(!S.ready){col.appendChild(h("div",{class:"panel"},h("b",null,"Nog niet verbonden met Notion"),h("p",{style:"margin:0 0 12px"},"TeDoen bewaart je taken in Notion, in dezelfde databases als het artifact in Claude. Verbind dit apparaat een keer met een sleutel uit Notion."),h("button",{type:"button",class:"btn",onclick:openSettings},"Verbind met Notion")));return;} /* TeDoen */
   if(S.error){col.appendChild(h("div",{class:"panel"},h("b",null,"Taken laden lukt niet"),h("p",{style:"margin:0 0 12px"},Store.errText(S.error)),h("button",{type:"button",class:"btn",onclick:function(){load();}},"Opnieuw proberen")));return;}
   if(V.week)col.appendChild(weekStrip(V));
   if(V.sub)col.appendChild(h("p",{class:"sub"},V.sub));
@@ -958,136 +957,146 @@ if(window.claude&&window.claude.use){
 }
 
 /* ================= TeDoen: toevoegingen bij het artifact ================= */
-/* Wijzigingen van een ander apparaat komen via de synchronisatie binnen; dan stil opnieuw laden. */
+/* Bij het openen staat eerst de bewaarde stand in beeld; zodra de verse stand uit Notion binnen is, stil verversen. */
 Store.onRemote(function(){if(quiet())load(true);else S.stale=true;});
 setInterval(function(){if(S.stale&&quiet()){S.stale=false;load(true);}},3000);
-onSyncStatus(function(){var w=document.querySelector(".foot .when");if(w)w.textContent=syncLine();});
 /* Op de telefoon ligt de zijbalk over de lijst heen: een tik ernaast sluit hem. */
 $("main").addEventListener("click",function(e){var s=$("side");if(s.classList.contains("open")&&!e.target.closest(".menu"))s.classList.remove("open");},true);
 
-function syncLine(){
-  var st=getSyncStatus();
-  if(!st.enabled)return"Alleen op dit apparaat";
-  if(st.state==="offline")return"Offline, wijzigingen bewaard";
-  if(st.state==="error")return"Synchroniseren mislukt";
-  if(st.state==="syncing")return"Synchroniseren..";
-  return st.lastSync?"Gesynchroniseerd "+pad(new Date(st.lastSync).getHours())+":"+pad(new Date(st.lastSync).getMinutes()):"Synchronisatie aan";
+function statusLine(){
+  var st=Store.status(),at=st.at?new Date(st.at):null,hm=at?pad(at.getHours())+":"+pad(at.getMinutes()):"";
+  if(!st.connected)return"Niet verbonden met Notion";
+  if(st.offline)return"Offline"+(at?", stand van "+(iso(at)===today()?"":shortDate(iso(at))+" ")+hm:"");
+  return at?"Notion, bijgewerkt "+hm:"Notion";
 }
 
 /* ---------- taak en project verwijderen, project aanmaken ---------- */
 function removeTask(t){
-  var group=[t].concat(kidsOf(t)),undo=Store.deleteTask(t.id);
+  var group=[t].concat(descendantsOf(t));
   S.tasks=S.tasks.filter(function(x){return group.indexOf(x)<0;});render();
-  toast(group.length>1?"Taak en "+(group.length-1)+" subtaken verwijderd":"Taak verwijderd","Ongedaan maken",function(){undo();load();});
+  Store.deleteTask(t.id).then(function(ids){
+    var n=group.length-1;
+    toast(n?"Taak en "+n+(n===1?" subtaak":" subtaken")+" verwijderd":"Taak verwijderd","Ongedaan maken",function(){
+      Store.restore(ids).then(function(){load();}).catch(fail);
+    });
+  }).catch(function(e){fail(e);load();});
+}
+function descendantsOf(t){var out=[],q=[t];while(q.length){kidsOf(q.shift()).forEach(function(k){if(out.indexOf(k)<0){out.push(k);q.push(k);}});}return out;}
+function removeProject(p){
+  toast("Project "+p.name+" verwijderen..",null,null,true);
+  function back(ids){return function(){
+    Store.restore(ids).then(function(){return load();}).then(function(){var q=projById(p.id);if(q)go("project-"+q.slug);}).catch(fail);
+  };}
+  Store.deleteProject(p.id).then(function(ids){
+    go("vandaag");
+    return load().then(function(){toast("Project "+p.name+" verwijderd","Ongedaan maken",back(ids));});
+  }).catch(function(e){
+    var done=e&&e.done&&e.done.length?e.done:null;
+    load().then(function(){
+      if(done)toast("Verwijderen lukte maar half. "+Store.errText(e),"Zet terug",back(done),true);
+      else fail(e);
+    });
+  });
+}
+function askDeleteProject(p){
+  var n=S.tasks.filter(function(t){return t.project===p.id;}).length,dlg=$("dlg");
+  $("side").classList.remove("open");dlg.className="";dlg.textContent="";
+  var no=h("button",{type:"button",class:"btn ghost",onclick:function(){dlg.close();}},"Annuleren");
+  dlg.appendChild(h("div",{class:"addbox set"},
+    h("b",null,"Project "+p.name+" verwijderen?"),
+    h("p",{class:"sub"},(n?(n===1?"De open taak in dit project gaat mee. ":"De "+n+" open taken in dit project gaan mee. "):"")+"Alles komt in de prullenbak van Notion en is daar terug te zetten."),
+    h("div",{class:"foot2"},no,h("button",{type:"button",class:"btn danger",onclick:function(){dlg.close();removeProject(p);}},"Verwijderen"))));
+  dlg.onclick=function(e){if(e.target===dlg)dlg.close();};
+  dlg.showModal();no.focus();
 }
 function projectTools(p){
-  var n=S.tasks.filter(function(t){return t.project===p.id;}).length;
-  return h("div",{class:"ptools"},h("button",{type:"button",class:"linkish",onclick:function(){
-    if(n&&!window.confirm("Project "+p.name+" verwijderen, met "+plural(n)+"?"))return;
-    var undo=Store.deleteProject(p.id);
-    go("vandaag");load();
-    toast("Project "+p.name+" verwijderd","Ongedaan maken",function(){undo();load();});
-  }},"Project verwijderen"));
+  if(isMap(p))return h("span");
+  return h("div",{class:"ptools"},h("button",{type:"button",class:"linkish",onclick:function(){askDeleteProject(p);}},"Project verwijderen"));
 }
 function newProject(){
-  $("side").classList.remove("open");var dlg=$("dlg");dlg.className="";dlg.textContent="";
+  $("side").classList.remove("open");var dlg=$("dlg"),busy=false;dlg.className="";dlg.textContent="";
+  var maps=S.projects.filter(isMap),cur=S.view.indexOf("project-")===0?S.projects.filter(function(p){return"project-"+p.slug===S.view;})[0]:null;
   var name=h("input",{type:"text",id:"np-name",placeholder:"Naam van het project",autocomplete:"off"});
-  var parent=h("select",{id:"np-parent"},h("option",{value:""},"Geen (hoofdproject)"));
-  S.projects.forEach(function(p){if(!p.done&&!p.parent)parent.appendChild(h("option",{value:p.id},p.name));});
+  var parent=h("select",{id:"np-parent"},maps.map(function(p){return h("option",{value:p.id},p.name);}),h("option",{value:""},"Geen map"));
+  parent.value=cur?(isMap(cur)?cur.id:(cur.parent&&isMap(projById(cur.parent)||{id:""})?cur.parent:"")):(maps[0]?maps[0].id:"");
+  var err=h("div",{class:"hint err"}),save=h("button",{type:"button",class:"btn"},"Project aanmaken");
   function submit(){
-    var v=name.value.trim();if(!v){name.focus();return;}
-    Store.addProject(v,parent.value||null).then(function(){dlg.close();return load();}).then(function(){
-      var p=S.projects.filter(function(x){return x.name===v;}).pop();if(p)go("project-"+p.slug);toast("Project "+v+" aangemaakt");
+    var v=name.value.replace(/\s+/g," ").trim();if(busy)return;if(!v){name.focus();return;}
+    if(S.projects.some(function(p){return p.slug===slug(v);})){err.textContent="Er is al een project of map met die naam.";return;}
+    busy=true;save.disabled=true;err.textContent="";
+    Store.addProject(v,parent.value||null).then(function(id){
+      dlg.close();
+      return load().then(function(){var p=projById(id)||S.projects.filter(function(x){return x.name===v;}).pop();if(p)go("project-"+p.slug);toast("Project "+v+" aangemaakt");});
+    }).catch(function(e){
+      busy=false;save.disabled=false;
+      err.textContent=(Store.ambiguous(e)?"Onzeker of het project is aangemaakt. Sluit dit venster en ververs voor je het opnieuw probeert. ":"")+Store.errText(e);
     });
   }
+  save.addEventListener("click",submit);
   name.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();submit();}});
   dlg.appendChild(h("div",{class:"addbox set"},
     h("b",null,"Nieuw project"),
     h("div",{class:"fld"},h("label",{for:"np-name"},"Naam"),name),
-    h("div",{class:"fld"},h("label",{for:"np-parent"},"Valt onder"),parent),
-    h("div",{class:"foot2"},h("button",{type:"button",class:"btn ghost",onclick:function(){dlg.close();}},"Annuleren"),h("button",{type:"button",class:"btn",onclick:submit},"Project aanmaken"))));
-  dlg.onclick=function(e){if(e.target===dlg)dlg.close();};
+    h("div",{class:"fld"},h("label",{for:"np-parent"},"Map"),parent),
+    err,
+    h("div",{class:"foot2"},h("button",{type:"button",class:"btn ghost",onclick:function(){dlg.close();}},"Annuleren"),save)));
+  dlg.onclick=function(e){if(e.target===dlg&&!busy&&!name.value.trim())dlg.close();};
   dlg.showModal();name.focus();
 }
 
-/* ---------- instellingen: synchronisatie en reservekopie ---------- */
-var SYNC_ERR={
-  full:"Op deze server kunnen geen nieuwe sleutels meer worden aangemaakt. Koppel met een code van een apparaat dat al synchroniseert.",
-  code:"Deze code klopt niet of is verlopen. Vraag op het andere apparaat een nieuwe code aan.",
-  limited:"Te veel pogingen. Wacht tien minuten en probeer het opnieuw.",
-  key:"Deze sleutel is niet bekend.",
-  network:"De server is niet bereikbaar. Controleer je verbinding en probeer het opnieuw."
-};
+/* ---------- verbinding met Notion ---------- */
 function openSettings(){
   $("side").classList.remove("open");var dlg=$("dlg");dlg.className="";dlg.textContent="";
-  var box=h("div",{class:"addbox set"}),err=h("div",{class:"hint err"}),timer=null,off=null;
-  function busy(on){Array.prototype.forEach.call(box.querySelectorAll("button"),function(b){b.disabled=on;});}
-  function run(job,okMsg){
-    busy(true);err.textContent="";
-    job().then(function(e){busy(false);if(e){err.textContent=SYNC_ERR[e]||SYNC_ERR.network;return;}toast(okMsg);load();draw();});
-  }
+  var box=h("div",{class:"addbox set"}),err=h("div",{class:"hint err"});
   function draw(){
-    clearInterval(timer);box.textContent="";
-    var st=getSyncStatus();
-    box.appendChild(h("b",null,"Synchronisatie"));
-    if(!st.enabled){
-      var code=h("input",{type:"text",id:"set-code",placeholder:"Koppelcode",autocomplete:"off",autocapitalize:"characters",spellcheck:"false","aria-label":"Koppelcode of sleutel"});
-      box.appendChild(h("p",{class:"sub"},"Je taken staan nu alleen op dit apparaat. Zet synchronisatie aan om ze ook op je andere apparaten te zien. Je hebt geen account of wachtwoord nodig."));
-      box.appendChild(h("div",{class:"fld"},h("span",{class:"lb"},"Eerste apparaat"),h("div",null,h("button",{type:"button",class:"btn",onclick:function(){run(enableSync,"Synchronisatie staat aan");}},"Zet synchronisatie aan"))));
-      box.appendChild(h("div",{class:"fld"},h("label",{for:"set-code"},"Tweede apparaat"),h("div",{class:"two"},code,
-        h("button",{type:"button",class:"btn ghost",onclick:function(){var v=code.value.trim();if(v.length<8)return;run(function(){return v.length>20?joinWithKey(v):joinWithCode(v);},"Apparaat gekoppeld");}},"Koppel"))));
+    box.textContent="";err.textContent="";
+    var st=Store.status();
+    box.appendChild(h("b",null,"Notion"));
+    if(!st.connected){
+      var key=h("input",{type:"password",id:"set-key",placeholder:"Sleutel uit Notion (begint met ntn_)",autocomplete:"off",autocapitalize:"off",spellcheck:"false"});
+      var go2=h("button",{type:"button",class:"btn"},"Verbind");
+      var connect=function(){
+        var v=key.value.trim();if(!v){key.focus();return;}
+        go2.disabled=true;err.textContent="";
+        Store.connect(v).then(function(){S.ready=true;toast("Verbonden met Notion");dlg.close();load();})
+          .catch(function(e){go2.disabled=false;err.textContent=e&&e.code==="unauthorized"?"Notion accepteert deze sleutel niet. Kopieer hem opnieuw uit Notion.":Store.errText(e);});
+      };
+      go2.addEventListener("click",connect);
+      key.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();connect();}});
+      box.appendChild(h("p",{class:"sub"},"TeDoen leest en schrijft je taken in Notion, in dezelfde databases als het artifact in Claude. Daarvoor heeft dit apparaat een keer een sleutel nodig."));
+      box.appendChild(h("ol",{class:"steps"},
+        h("li",null,"Ga naar ",h("a",{href:"https://www.notion.so/profile/integrations",target:"_blank",rel:"noopener"},"notion.so/profile/integrations")," en maak een nieuwe interne integratie met de naam TeDoen."),
+        h("li",null,"Zet bij de mogelijkheden (capabilities) aan: inhoud lezen, bijwerken en invoegen, en opmerkingen lezen en invoegen."),
+        h("li",null,"Open in Notion de database met je taken, kies rechtsboven de drie puntjes, dan Verbindingen, en voeg TeDoen toe. Doe hetzelfde bij de database met je projecten."),
+        h("li",null,"Kopieer het geheim (secret) van de integratie en plak het hieronder.")));
+      box.appendChild(h("div",{class:"fld"},h("label",{for:"set-key"},"Sleutel"),h("div",{class:"two"},key,go2)));
+      box.appendChild(h("p",{class:"sub"},"De sleutel blijft op dit apparaat staan en gaat alleen mee met verzoeken aan Notion. Wie de sleutel heeft, kan bij deze twee databases; deel hem met niemand."));
     }else{
-      var pair=h("div"),key=getSyncKey()||"",shown=false,keyEl=h("code",{class:"key"},"••••••••••••••••••••••••");
-      box.appendChild(h("p",{class:"sub"},syncLine()+(st.pending?" · "+st.pending+" wijziging(en) nog te versturen":"")));
-      box.appendChild(h("div",{class:"fld"},h("span",{class:"lb"},"Ander apparaat koppelen"),pair));
-      pair.appendChild(h("button",{type:"button",class:"btn",onclick:function(){
-        createPairCode().then(function(r){
-          if(!r){err.textContent=SYNC_ERR.network;return;}
-          pair.textContent="";
-          var left=h("small",{class:"sub"});
-          function tick(){var s=Math.max(0,Math.round((r.expiresAt-Date.now())/1000));left.textContent="Nog "+Math.floor(s/60)+":"+pad(s%60)+" geldig, eenmalig te gebruiken.";if(!s)draw();}
-          pair.appendChild(h("div",{class:"paircode"},r.code.slice(0,4)+" "+r.code.slice(4)));
-          pair.appendChild(h("p",{class:"sub"},"Vul deze code in op je andere apparaat, onder Synchronisatie."));pair.appendChild(left);
-          tick();timer=setInterval(tick,1000);
-        });
-      }},"Toon koppelcode"));
-      box.appendChild(h("div",{class:"fld"},h("span",{class:"lb"},"Sleutel. Bewaar hem op een veilige plek en deel hem met niemand."),h("div",{class:"two"},keyEl,
-        h("button",{type:"button",class:"btn ghost",onclick:function(){shown=!shown;keyEl.textContent=shown?key:"••••••••••••••••••••••••";}},"Toon"),
-        h("button",{type:"button",class:"btn ghost",onclick:function(){navigator.clipboard.writeText(key).then(function(){toast("Sleutel gekopieerd");},function(){shown=true;keyEl.textContent=key;});}},"Kopieer"))));
+      var tok=Store.token(),shown=false,keyEl=h("code",{class:"key"},"••••••••••••••••••••••••");
+      box.appendChild(h("p",{class:"sub"},statusLine()+". App en artifact tonen dezelfde taken; wat je scan in Notion zet, verschijnt hier vanzelf."));
+      box.appendChild(h("div",{class:"fld"},h("span",{class:"lb"},"Sleutel, om je andere apparaat te verbinden. Deel hem met niemand."),h("div",{class:"two"},keyEl,
+        h("button",{type:"button",class:"btn ghost",onclick:function(){shown=!shown;keyEl.textContent=shown?tok:"••••••••••••••••••••••••";}},"Toon"),
+        h("button",{type:"button",class:"btn ghost",onclick:function(){navigator.clipboard.writeText(tok).then(function(){toast("Sleutel gekopieerd");},function(){shown=true;keyEl.textContent=tok;});}},"Kopieer"))));
       box.appendChild(h("div",null,
-        h("button",{type:"button",class:"btn ghost",onclick:function(){syncNow();}},"Nu synchroniseren")," ",
-        h("button",{type:"button",class:"btn ghost",onclick:function(){disableSync();toast("Synchronisatie gestopt op dit apparaat");draw();}},"Stop op dit apparaat")));
+        h("button",{type:"button",class:"btn ghost",onclick:function(){dlg.close();load();}},"Nu verversen")," ",
+        h("button",{type:"button",class:"btn ghost",onclick:function(){Store.disconnect();S.ready=false;S.tasks=[];S.projects=[];S.error=null;render();toast("Verbinding verbroken op dit apparaat");draw();}},"Verbreek op dit apparaat")));
     }
     box.appendChild(err);
-    /* reservekopie */
-    var file=h("input",{type:"file",accept:"application/json,.json",style:"display:none"}),replace=false;
-    file.addEventListener("change",function(){
-      var f=file.files&&file.files[0];file.value="";if(!f)return;
-      f.text().then(function(txt){
-        var d=JSON.parse(txt),ents=d.entities;
-        if(d.app!=="tedoen"||!Array.isArray(ents)||ents.some(function(e){return!e||!e.id||!e.kind;}))throw new Error("format");
-        if(replace){if(!window.confirm("Hiermee vervang je alles in TeDoen door de "+ents.length+" items uit dit bestand. Doorgaan?"))return;replaceAll(ents);toast("Reservekopie teruggezet");}
-        else{importEntities(ents);toast(plural(ents.filter(function(e){return e.kind==="task";}).length)+" toegevoegd of bijgewerkt");}
-        load();
-      }).catch(function(){toast("Dit bestand is geen TeDoen-bestand");});
-    });
-    box.appendChild(h("b",{style:"margin-top:14px"},"Reservekopie"));
-    box.appendChild(h("p",{class:"sub"},"Importeren voegt toe aan wat je al hebt. Terugzetten vervangt alles."));
-    box.appendChild(h("div",null,
-      h("button",{type:"button",class:"btn ghost",onclick:function(){
-        flush().then(function(){
-          var st2=getState(),ents=Object.keys(st2.entities).map(function(k){return st2.entities[k];}).filter(function(e){return!e.deleted;});
-          var a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify({app:"tedoen",version:1,exportedAt:new Date().toISOString(),entities:ents},null,2)],{type:"application/json"})),download:"tedoen-"+today()+".json"});
-          a.click();URL.revokeObjectURL(a.href);
-        });
-      }},"Download")," ",
-      h("button",{type:"button",class:"btn ghost",onclick:function(){replace=false;file.click();}},"Importeer bestand")," ",
-      h("button",{type:"button",class:"btn ghost",onclick:function(){replace=true;file.click();}},"Zet terug"),file));
-    box.appendChild(h("div",{class:"foot2"},h("button",{type:"button",class:"btn",onclick:function(){dlg.close();}},"Sluiten")));
+    /* TeDoen: de taken uit de vroegere eigen opslag van de app blijven als bestand te bewaren */
+    var old=h("div");box.appendChild(old);
+    oldBackup().then(function(ents){
+      if(!ents.length)return;
+      old.appendChild(h("b",{style:"display:block;margin-top:14px"},"Oude app-opslag"));
+      old.appendChild(h("p",{class:"sub",style:"margin:4px 0 8px"},"Voor de overstap op Notion stonden er "+ents.length+" items in de eigen opslag van de app. Die gebruikt de app niet meer; je kunt ze als bestand bewaren."));
+      old.appendChild(h("button",{type:"button",class:"btn ghost",onclick:function(){
+        var a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify({app:"tedoen",version:1,exportedAt:new Date().toISOString(),entities:ents},null,2)],{type:"application/json"})),download:"tedoen-oude-opslag-"+today()+".json"});
+        a.click();URL.revokeObjectURL(a.href);
+      }},"Download reservekopie"));
+    }).catch(function(){});
+    box.appendChild(h("div",{class:"foot2"},h("button",{type:"button",class:"btn"+(st.connected?"":" ghost"),onclick:function(){dlg.close();}},"Sluiten")));
   }
-  draw();off=onSyncStatus(function(){var p=box.querySelector("p.sub");if(p&&getSyncStatus().enabled&&!box.querySelector(".paircode"))p.textContent=syncLine();});
+  draw();
   dlg.appendChild(box);
-  dlg.onclick=function(e){if(e.target===dlg)dlg.close();};
-  dlg.addEventListener("close",function(){clearInterval(timer);if(off)off();},{once:true});
+  dlg.onclick=function(e){if(e.target===dlg&&!box.querySelector("#set-key"))dlg.close();};
   dlg.showModal();
 }
