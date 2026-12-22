@@ -237,6 +237,12 @@ function api(method: string, path: string, body?: unknown, write = false): Promi
   return request(config.token, method, path, body, write);
 }
 
+/** Opmerkingen zijn een aparte toestemming van de Notion-integratie; zeg dat erbij als die uit staat. */
+function noComments(e: StoreError): never {
+  if (e.code === 'restricted') throw plainError('Opmerkingen staan uit voor de koppeling. Zet in Notion bij de integratie TeDoen "opmerkingen lezen" en "opmerkingen invoegen" aan.');
+  throw e;
+}
+
 /** Zoekt de twee databases op aan de hand van hun kolommen, zodat er geen adressen in de app hoeven te staan. */
 async function discover(token: string): Promise<Config> {
   let tasks = '';
@@ -620,7 +626,7 @@ export function makeStore(Repeat: RepeatLike) {
       const out: { text: string; who: string; when: string }[] = [];
       let cursor = '';
       for (let n = 0; n < 5; n++) {
-        const r = await api('GET', `comments?block_id=${t.id}&page_size=100${cursor ? `&start_cursor=${encodeURIComponent(cursor)}` : ''}`);
+        const r = await api('GET', `comments?block_id=${t.id}&page_size=100${cursor ? `&start_cursor=${encodeURIComponent(cursor)}` : ''}`).catch(noComments);
         for (const c of r.results ?? []) {
           const body = text(c.rich_text).trim();
           const d = new Date(c.created_time);
@@ -634,7 +640,7 @@ export function makeStore(Repeat: RepeatLike) {
     },
     async addComment(t: ViewTask, body: string): Promise<void> {
       writes++;
-      await api('POST', 'comments', { parent: { page_id: t.id }, rich_text: rich(String(body).slice(0, 2000)) }, true);
+      await api('POST', 'comments', { parent: { page_id: t.id }, rich_text: rich(String(body).slice(0, 2000)) }, true).catch(noComments);
     },
 
     nextDate: (due: string | null, rep: string) => Repeat.next(due, rep),

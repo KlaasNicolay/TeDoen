@@ -54,6 +54,9 @@ var Repeat=(function(){
     var time=null,m=s.match(/\s+om\s+(\d{1,2})[:.](\d{2})$/);
     if(m){time=pad(+m[1])+":"+m[2];s=s.slice(0,m.index);}
     s=s.replace(/^iedere?\s/,"elke ").replace(/^elk\s/,"elke ");
+    /* TeDoen: zinnen uit Todoist die in Notion staan, zoals "elke volgende ma" */
+    s=s.replace(/^elke volgende? /,"elke ").replace(/^elke (\de )?(maa|din|woe|don|vri|zat|zon|ma|di|wo|do|vr|za|zo)$/,function(x,nth,d){
+      for(var i=0;i<DAYS.length;i++)if(DAYS[i].indexOf(d)===0)return"elke "+(nth||"")+DAYS[i];return x;});
     var r=null,wd;
     if(s==="dagelijks"||s==="elke dag")r={k:"d",n:1};
     else if(s==="elke werkdag")r={k:"wd"};

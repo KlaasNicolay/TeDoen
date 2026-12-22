@@ -12,7 +12,8 @@ is daarmee vervallen.
   synchronisatie (`/api/account`, `/api/sync`, `/api/pair` en de twee Durable Objects in `worker/index.ts`).
   De app gebruikt ze niet meer. Ze zijn blijven staan zodat de oude gegevens niet ongemerkt verdwijnen;
   weghalen vraagt een migratie in `wrangler.jsonc`.
-- **Testen tegen de echte Notion-API.** De tests draaien tegen een nagebootste Notion (`tests/fake-notion.mjs`).
+- De geautomatiseerde tests draaien tegen een nagebootste Notion (`tests/fake-notion.mjs`). Op 22 december 2026
+  is de opslaglaag daarnaast eenmalig met de hand tegen de echte Notion-API gecontroleerd (lezen en schrijven).
 - Nog niet getest in Safari en op een echte iPhone; slepen is daar ook ongetest.
 - Wijzigen zonder internet kan niet. Een wachtrij die wijzigingen later verstuurt is mogelijk.
 - Chat met je taken werkt alleen binnen Claude. Hier zou het een eigen koppeling met een taalmodel vragen.

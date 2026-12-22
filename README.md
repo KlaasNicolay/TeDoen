@@ -16,7 +16,7 @@ De interface is overgenomen uit het TeDoen-artifact in Claude. De pagina kent al
 
 | Onderdeel | Bestand | Herkomst |
 | --- | --- | --- |
-| Hulpfuncties, herhaling, snel typen | `src/ui/core.js` | Artifact, ongewijzigd |
+| Hulpfuncties, herhaling, snel typen | `src/ui/core.js` | Artifact; afwijkingen zijn gemarkeerd met `TeDoen:` |
 | Weergaven, zijbalk, taakvenster, bord | `src/ui/app.js` | Artifact; afwijkingen zijn gemarkeerd met `TeDoen:` |
 | Vormgeving | `src/styles.css` | Artifact, met een blok toevoegingen onderaan |
 | Opslaglaag (Notion) | `src/lib/notion.ts` | Nieuw |

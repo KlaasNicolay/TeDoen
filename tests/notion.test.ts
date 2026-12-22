@@ -331,6 +331,16 @@ describe('storingen', () => {
     expect(e.code).toBe('validation');
     expect(store.errText(e)).toContain('ISO 8601');
   });
+  it('zegt het als opmerkingen voor de koppeling uit staan', async () => {
+    fake.addTask('Taak');
+    const t = byTitle((await store.load()).tasks, 'Taak');
+    fake.state.failNext = [403];
+    const e = await caught(store.comments(t));
+    expect(e.code).toBe('plain');
+    expect(store.errText(e)).toContain('Opmerkingen staan uit');
+    fake.state.failNext = [403];
+    expect((await caught(store.addComment(t, 'x'))).code).toBe('plain');
+  });
   it('telt wijzigingen, zodat een trage verversing ze niet overschrijft', async () => {
     fake.addTask('Taak');
     const t = byTitle((await store.load()).tasks, 'Taak');

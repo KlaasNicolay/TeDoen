@@ -24,6 +24,13 @@ describe('herhaling', () => {
     expect(Repeat.next('2026-12-07', 'laatste dag').due).toBe('2026-12-31');
     expect(Repeat.next('2026-12-07', 'elke dag om 06:15')).toEqual({ due: '2026-12-08', time: '06:15' });
   });
+  it('begrijpt zinnen die uit Todoist in Notion zijn beland', () => {
+    expect(Repeat.next('2026-12-07', 'elke volgende ma').due).toBe('2026-12-14');
+    expect(Repeat.next('2026-12-07', 'elke volgend donderdag').due).toBe('2026-12-10');
+    expect(Repeat.next('2026-12-07', 'Elke vr om 9:00')).toEqual({ due: '2026-12-11', time: '09:00' });
+    expect(Repeat.next('2026-12-05', 'elke 1e za').due).toBe('2027-01-02');
+    expect(Repeat.valid('elke mar')).toBe(false);
+  });
   it('herkent wat geen herhaling is', () => {
     expect(Repeat.valid('elke maandag')).toBe(true);
     expect(Repeat.valid('')).toBe(true);
